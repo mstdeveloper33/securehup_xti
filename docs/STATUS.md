@@ -16,7 +16,9 @@ geçti. Hedefli 4 dark-web retention testi ve iki kiracılı 150+30 kayıt,
 Ubuntu 24.04 VM'de çekirdek/marka kabul, tam Linux kapısı **3.737 test /
 3.432,911 saniye / OK** ve şema64→103 marka/theHarvester yükseltme/kurtarma
 kabulü `PASS` verdi (geçici kabul commit'i `4d59ba2`; kabul sırasında ana
-repo commit/push edilmedi). Ayrıntı
+repo commit/push edilmedi). 11 Aralık 2026 push sonrası GitHub
+`XTI full checks and release` ve `XTI quick checks` (6d4935b) `success`
+verdi. Ayrıntı
 [ADR0203](decisions/0203-darkweb-source-retention-family.md).
 
 **9 Aralık 2026 — 0.196.0, P08 CTI analiz saklama (şema 102):**

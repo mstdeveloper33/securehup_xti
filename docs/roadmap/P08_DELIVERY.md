@@ -117,6 +117,7 @@ PYTHONPYCACHEPREFIX=/tmp/xti-pyc ./scripts/python \
 - Tam macOS kapısı: 3.737 test / 4.128,835 sn / OK (4 Linux atlaması).
 - Tam Linux kapısı: 3.737 test / 3.432,911 sn / OK; şema64→103
   yükseltme/kurtarma PASS (geçici kabul commit'i 4d59ba2).
+- GitHub Linux full + quick CI: success (6d4935b).
 - Aile seçimi: [ADR0203](../decisions/0203-darkweb-source-retention-family.md).
 
 ## Açık doğrulamalar

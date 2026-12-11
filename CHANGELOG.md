@@ -10,6 +10,8 @@
   `./xti migrate` yedek alır, hata halinde rollback yapar.
 - Hedefli dark-web retention testleri ve iki kiracılı 150+30 partili kapasite
   testi eklendi.
+- Push sonrası GitHub Linux `XTI full checks and release` ve `XTI quick checks`
+  başarıyla geçti (6d4935b).
 
 ## 0.196.0 — 9 Aralık 2026
 

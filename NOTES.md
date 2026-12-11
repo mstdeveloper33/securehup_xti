@@ -124,8 +124,9 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
 ### N-057 — Anahtarsız temel kurulum ve ekip teslim kabulü
 
 - **Durum:** Yerel teknik akış, hızlı/tam repo kapıları ve gerçek Tavily
-  kabulü geçti; temiz Linux 9 Aralık 2026'da yerel VM'de geçti. Paylaşılan
-  geçici anahtarın rotasyonu ve push sonrası gerçek Linux CI kabulü bekliyor.
+  kabulü geçti; temiz Linux 9 Aralık 2026'da yerel VM'de geçti; push sonrası
+  GitHub Linux full ve quick CI 11 Aralık 2026'da `success` verdi. Paylaşılan
+  geçici anahtarın rotasyonu bekliyor.
   `./handoff` tam
   profilde sabit araçları, bağımlılıkları, geçici
   kurulum–yazma–yedek–geri dönüş zincirini ve seçilen veri alanını salt-okunur
@@ -156,13 +157,13 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
   doğruladı. `./setup` artık `setup-brand` sonrası `XTI_PYTHON` değerini
   bırakır; `setup-code` ve `setup-protection` yönetilen `.venv` ile çalışır ve
   `tests/test_setup.py` bu davranışı korur. Bu sonuç yerel VM kabulüdür; push
-  sonrası CI ve Tavily anahtar rotasyonu açıktır.
+  CI sonradan geçti; Tavily anahtar rotasyonu açıktır.
 - **0.196.0 Linux yenileme (9 Aralık 2026):** 0.196.0 çalışma ağacından
   türetilen geçici kabul commit'i `c04baac` ile temiz Ubuntu 24.04 VM'de
   çekirdek/marka kabul, tam Linux kapısı **3.733 test / 3.133,463 sn / OK**
   ve şema64→102 marka/theHarvester yükseltme/kurtarma kabulü `PASS` verdi.
-  Kabul sırasında ana repo commit/push edilmedi; Tavily rotasyonu ve push
-  sonrası CI açık.
+  Kabul sırasında ana repo commit/push edilmedi; push sonrası GitHub
+  full/quick CI `success` (6d4935b); Tavily rotasyonu açık.
 - **Korunacak karar:** Normal kurulum bir Tavily, Bright Data,
   GitHub/GitLab veya kanal hesabına bağlı olmayacak. Eksik isteğe
   bağlı gereksinim kurulumu ya da anahtarsız özellikleri bozmayacak; yalnız
