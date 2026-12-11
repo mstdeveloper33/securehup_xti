@@ -27,9 +27,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    # The 3,000+ test suite exceeded 30 minutes on hosted Linux runners.
+    # The 3,000+ test suite can exceed 60 minutes on hosted Linux runners.
     # Runtime/performance acceptance thresholds remain in their own checks.
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
