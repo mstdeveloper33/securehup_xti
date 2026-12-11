@@ -1,6 +1,6 @@
 # Çok firmalı platform motoru
 
-0.195.1, `darkweb.credential.refresh` işlemini ve onu ağ işlemi olarak ilan
+0.197.0, `darkweb.credential.refresh` işlemini ve onu ağ işlemi olarak ilan
 eden manifest alanını kaldırır. Yeni XposedOrNot profili veya parola yolu
 Platform v1'de yoktur. Eski `darkweb.credential.runs` ve
 `darkweb.credential.run.show` okumaları veri/provenance uyumluluğu için kalır;
@@ -36,6 +36,21 @@ idempotency çitlerini kullanır. Aktif vaka kanıtı otomatik korunur. Güncell
 bir telemetri kaydı yeni bir arşiv kuşağı oluşturabilir; eski kuşağın restore'u
 daha yeni güncel gövdeyi ezmez. Platform bu işlem sırasında Cowrie/CAPE
 kurmaz veya başlatmaz. [Saklama işlemleri](DATA_RETENTION.md#engine-ve-firma-platformu).
+
+0.196.0 mevcut `retention.*` sözleşmesini değiştirmeden P04
+`cti_analysis_runs` ailesini ekler. Aile `cti_analysis_profiles` üzerinden
+kuruluşa bağlanır; plan, apply, restore ve recovery aynı workspace/revision/
+token/idempotency çitlerini kullanır. Hold, aktif CTI vaka kanıtı ve kiracı
+sınırı korunur; `run.show` ve firma raporu arşivi şeffaf açar. Platform bu
+işlemde CTI toplama, model veya dış servis çalıştırmaz.
+[ADR0202](decisions/0202-cti-analysis-retention-family.md).
+
+0.197.0 mevcut `retention.*` sözleşmesine P11 `darkweb_source_records` pasif
+kaynak gövdesini ekler. Aile doğrudan kuruluşa bağlıdır; plan yalnız
+`active=0` eski kayıtları seçer, etkin kayıtları ve hold'ları korur.
+`source.record.show` arşiv işaretçisini şeffaf açar; platform dış dark-web
+kaynağı, Tor veya AIL çalıştırmaz.
+[ADR0203](decisions/0203-darkweb-source-retention-family.md).
 
 0.191.0 `telemetry.*` okuma ve yazma sözleşmesini ekler. Okumalar Engine ile
 aynı ağsız servisi kullanır. `telemetry.source.add/update`,
@@ -236,7 +251,7 @@ kimlikleri kanıtlarda kalır; kart ayrı kalıcı risk kaydı değildir.
 [Provenans ve durum alanları](RESEARCH.md#tedarikçi-izleme-ve-inceleme-bağlamı).
 
 
-**Uygulama 0.195.0 · protokol `xti-platform` v1 · çekirdek şema 101 · kuyruk 4.**
+**Uygulama 0.197.0 · protokol `xti-platform` v1 · çekirdek şema 103 · kuyruk 4.**
 
 0.164.0 firma kapsamlı `company.review` ve `investigation` okuma/yazma
 işlemleri ekler. Kimlik/rapor önerisi ve kararları mevcut workspace kimliği,

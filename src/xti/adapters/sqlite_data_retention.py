@@ -15,8 +15,9 @@ from xti.adapters.sqlite_unified_monitoring import SQLiteUnifiedMonitoringReposi
 from xti.domain.assets import ValidationError
 from xti.domain.content_monitoring import canonical, digest
 from xti.domain.data_retention import (
-    FAMILIES, FAMILY, HOLD_KINDS, POLICY, PREFIX, TELEMETRY_FAMILY,
-    RetentionError, catalog, cutoff, policy_definition, request_sha256, utc_time,
+    CTI_FAMILY, DARKWEB_SOURCE_FAMILY, FAMILIES, FAMILY, HOLD_KINDS, POLICY,
+    PREFIX, TELEMETRY_FAMILY, RetentionError, catalog, cutoff, policy_definition,
+    request_sha256, utc_time,
 )
 from xti.domain.unified_monitoring import folded
 
@@ -104,6 +105,17 @@ class SQLiteDataRetentionRepository:
             row = connection.execute(
                 "SELECT organization_id FROM telemetry_records WHERE id=?", (record_id,),
             ).fetchone()
+        elif family == CTI_FAMILY:
+            row = connection.execute(
+                "SELECT p.organization_id FROM cti_analysis_runs r "
+                "JOIN cti_analysis_profiles p ON p.id=r.profile_id WHERE r.id=?",
+                (record_id,),
+            ).fetchone()
+        elif family == DARKWEB_SOURCE_FAMILY:
+            row = connection.execute(
+                "SELECT organization_id FROM darkweb_source_records WHERE id=?",
+                (record_id,),
+            ).fetchone()
         else:
             raise StorageError("Saklama veri ailesi bozuk.")
         return row[0] if row is not None else None
@@ -127,7 +139,8 @@ class SQLiteDataRetentionRepository:
                     raise ValueError()
                 if active:
                     expected = family + ":" + record_id
-                    if ((family == FAMILY and active_key != expected)
+                    if ((family in (FAMILY, CTI_FAMILY, DARKWEB_SOURCE_FAMILY)
+                         and active_key != expected)
                             or (family == TELEMETRY_FAMILY
                                 and (not isinstance(active_key, str)
                                      or not active_key.startswith(expected + ":")))):
@@ -376,7 +389,7 @@ class SQLiteDataRetentionRepository:
                     (organization_id,),
                 )
             }
-        else:
+        elif family == TELEMETRY_FAMILY:
             case_ids = {
                 row[0] for row in connection.execute(
                     "SELECT e.evidence_id FROM case_evidence e JOIN telemetry_records r "
@@ -384,6 +397,28 @@ class SQLiteDataRetentionRepository:
                     "AND r.organization_id=?", (organization_id,),
                 )
             }
+        elif family == CTI_FAMILY:
+            case_ids = {
+                row[0] for row in connection.execute(
+                    "SELECT DISTINCT c.last_run_id FROM cti_analysis_candidates c "
+                    "JOIN cti_analysis_profiles p ON p.id=c.profile_id "
+                    "JOIN case_evidence e ON e.evidence_type='cti_analysis' "
+                    "AND e.evidence_id=c.id AND e.active=1 "
+                    "WHERE p.organization_id=? "
+                    "UNION "
+                    "SELECT DISTINCT ch.run_id FROM cti_analysis_changes ch "
+                    "JOIN cti_analysis_candidates c ON c.id=ch.candidate_id "
+                    "JOIN cti_analysis_profiles p ON p.id=c.profile_id "
+                    "JOIN case_evidence e ON e.evidence_type='cti_analysis' "
+                    "AND e.evidence_id=c.id AND e.active=1 "
+                    "WHERE p.organization_id=?",
+                    (organization_id, organization_id),
+                )
+            }
+        elif family == DARKWEB_SOURCE_FAMILY:
+            case_ids = set()
+        else:
+            raise StorageError("Saklama veri ailesi bozuk.")
         return hold_all, held_ids, case_ids
 
     @classmethod
@@ -545,6 +580,109 @@ class SQLiteDataRetentionRepository:
         return {"items": items, "counters": counters}
 
     @classmethod
+    def _cti_plan(cls, connection, organization_id: str, boundary: str) -> dict:
+        active_archives = {
+            row[0] for row in connection.execute(
+                "SELECT record_id FROM retention_archive_items WHERE active=1 AND family=?",
+                (CTI_FAMILY,),
+            )
+        }
+        hold_all, held_ids, case_ids = cls._protection(
+            connection, organization_id, CTI_FAMILY,
+        )
+        counters = {key: 0 for key in (
+            "recent", "explicit_hold", "case_protected", "already_archived",
+            "no_payload", "no_saving",
+        )}
+        items = []
+        rows = connection.execute(
+            "SELECT r.id,r.snapshot_json,r.snapshot_sha256,r.report_json,r.report_sha256,"
+            "r.finished_at FROM cti_analysis_runs r JOIN cti_analysis_profiles p "
+            "ON p.id=r.profile_id WHERE p.organization_id=? AND r.status='complete' "
+            "ORDER BY r.sequence",
+            (organization_id,),
+        ).fetchall()
+        for row in rows:
+            run_id, snapshot_json, snapshot_sha, report_json, report_sha, finished_at = row
+            finished_at = _time(finished_at)
+            if finished_at >= boundary:
+                counters["recent"] += 1; continue
+            if run_id in active_archives:
+                counters["already_archived"] += 1; continue
+            if hold_all or run_id in held_ids:
+                counters["explicit_hold"] += 1; continue
+            if run_id in case_ids:
+                counters["case_protected"] += 1; continue
+            if (report_json is None or snapshot_json is None
+                    or parse_marker(report_json) is not None
+                    or parse_marker(snapshot_json) is not None):
+                counters["no_payload"] += 1; continue
+            try:
+                report_body, report_size = pack(report_json, report_sha)
+                snapshot_body, snapshot_size = pack(snapshot_json, snapshot_sha)
+            except ValueError:
+                counters["no_payload"] += 1; continue
+            packed_size = len(report_body) + len(snapshot_body)
+            raw_size = report_size + snapshot_size
+            if packed_size + 512 >= raw_size:
+                counters["no_saving"] += 1; continue
+            items.append({
+                "family": CTI_FAMILY, "record_id": run_id, "finished_at": finished_at,
+                "snapshot_sha256": snapshot_sha, "report_sha256": report_sha,
+                "snapshot_raw_size": snapshot_size, "report_raw_size": report_size,
+                "packed_bytes": packed_size,
+            })
+        return {"items": items, "counters": counters}
+
+    @classmethod
+    def _darkweb_plan(cls, connection, organization_id: str, boundary: str) -> dict:
+        active_archives = {
+            row[0] for row in connection.execute(
+                "SELECT record_id FROM retention_archive_items WHERE active=1 AND family=?",
+                (DARKWEB_SOURCE_FAMILY,),
+            )
+        }
+        hold_all, held_ids, case_ids = cls._protection(
+            connection, organization_id, DARKWEB_SOURCE_FAMILY,
+        )
+        counters = {key: 0 for key in (
+            "recent", "explicit_hold", "case_protected", "already_archived",
+            "no_payload", "no_saving",
+        )}
+        items = []
+        rows = connection.execute(
+            "SELECT id,body_json,body_sha256,last_seen FROM darkweb_source_records "
+            "WHERE organization_id=? AND active=0 ORDER BY sequence",
+            (organization_id,),
+        ).fetchall()
+        for record_id, body_json, body_sha, last_seen in rows:
+            last_seen = _time(last_seen)
+            if last_seen >= boundary:
+                counters["recent"] += 1; continue
+            if record_id in active_archives:
+                counters["already_archived"] += 1; continue
+            if hold_all or record_id in held_ids:
+                counters["explicit_hold"] += 1; continue
+            if record_id in case_ids:
+                counters["case_protected"] += 1; continue
+            if body_json is None or parse_marker(body_json) is not None:
+                counters["no_payload"] += 1; continue
+            try:
+                report_body, report_size = pack(body_json, body_sha)
+            except ValueError:
+                counters["no_payload"] += 1; continue
+            packed_size = len(report_body)
+            if packed_size + 512 >= report_size:
+                counters["no_saving"] += 1; continue
+            items.append({
+                "family": DARKWEB_SOURCE_FAMILY, "record_id": record_id,
+                "finished_at": last_seen, "snapshot_sha256": body_sha,
+                "report_sha256": body_sha, "snapshot_raw_size": 0,
+                "report_raw_size": report_size, "packed_bytes": packed_size,
+            })
+        return {"items": items, "counters": counters}
+
+    @classmethod
     def _plan_in(cls, connection, policy: dict, at: str) -> dict:
         if not policy["enabled"] or not policy["organization"]["active"]:
             raise RetentionError("inactive", "Etkin olmayan saklama politikası önizlenemez.")
@@ -558,9 +696,13 @@ class SQLiteDataRetentionRepository:
         for family in FAMILIES:
             if family not in definition["families"]:
                 continue
-            result = (cls._monitoring_plan(connection, policy["organization"]["id"], boundary)
-                      if family == FAMILY else
-                      cls._telemetry_plan(connection, policy["organization"]["id"], boundary))
+            planner = {
+                FAMILY: cls._monitoring_plan,
+                TELEMETRY_FAMILY: cls._telemetry_plan,
+                CTI_FAMILY: cls._cti_plan,
+                DARKWEB_SOURCE_FAMILY: cls._darkweb_plan,
+            }[family]
+            result = planner(connection, policy["organization"]["id"], boundary)
             candidates.extend(result["items"])
             for key in counters:
                 counters[key] += result["counters"][key]
@@ -964,6 +1106,41 @@ class SQLiteDataRetentionRepository:
                             TELEMETRY_FAMILY + ":" + planned["record_id"] + ":"
                             + str(planned["generation_revision"])
                         )
+                    elif family == CTI_FAMILY:
+                        row = connection.execute(
+                            "SELECT snapshot_json,snapshot_sha256,report_json,report_sha256,status "
+                            "FROM cti_analysis_runs WHERE id=?", (planned["record_id"],),
+                        ).fetchone()
+                        if (row is None or row[4] != "complete"
+                                or row[1] != planned["snapshot_sha256"]
+                                or row[3] != planned["report_sha256"]
+                                or row[0] is None or row[2] is None
+                                or parse_marker(row[0]) is not None
+                                or parse_marker(row[2]) is not None):
+                            raise RetentionError(
+                                "snapshot_changed", "Arşivlenecek CTI kanıtı değişti.",
+                            )
+                        snapshot_body, snapshot_size = pack(row[0], row[1])
+                        report_body, report_size = pack(row[2], row[3])
+                        snapshot_sha, report_sha = row[1], row[3]
+                        active_key = CTI_FAMILY + ":" + planned["record_id"]
+                        material = None
+                    elif family == DARKWEB_SOURCE_FAMILY:
+                        row = connection.execute(
+                            "SELECT body_json,body_sha256,active FROM darkweb_source_records "
+                            "WHERE id=?", (planned["record_id"],),
+                        ).fetchone()
+                        if (row is None or row[2] != 0
+                                or row[1] != planned["report_sha256"]
+                                or row[0] is None or parse_marker(row[0]) is not None):
+                            raise RetentionError(
+                                "snapshot_changed", "Arşivlenecek dark-web kaynağı değişti.",
+                            )
+                        report_body, report_size = pack(row[0], row[1])
+                        snapshot_body, snapshot_size = None, 0
+                        snapshot_sha = report_sha = row[1]
+                        active_key = DARKWEB_SOURCE_FAMILY + ":" + planned["record_id"]
+                        material = None
                     else:
                         raise StorageError("Arşiv planında bilinmeyen veri ailesi var.")
                     item_id = str(uuid4())
@@ -985,6 +1162,29 @@ class SQLiteDataRetentionRepository:
                              planned["record_id"]),
                         )
                         SQLiteUnifiedMonitoringRepository._run(connection, planned["record_id"])
+                    elif family == CTI_FAMILY:
+                        from xti.adapters.sqlite_cti_analysis import run_in as read_cti_run_in
+                        connection.execute(
+                            "UPDATE cti_analysis_runs SET snapshot_json=?,report_json=? WHERE id=?",
+                            (marker(item_id, "snapshot", snapshot_sha),
+                             marker(item_id, "report", report_sha), planned["record_id"]),
+                        )
+                        read_cti_run_in(connection, planned["record_id"])
+                    elif family == DARKWEB_SOURCE_FAMILY:
+                        from xti.adapters.sqlite_darkweb_monitoring import (
+                            source_record_in as read_darkweb_source_in,
+                        )
+                        cursor = connection.execute(
+                            "UPDATE darkweb_source_records SET body_json=? "
+                            "WHERE id=? AND active=0 AND body_sha256=?",
+                            (marker(item_id, "report", report_sha),
+                             planned["record_id"], report_sha),
+                        )
+                        if cursor.rowcount != 1:
+                            raise RetentionError(
+                                "snapshot_changed", "Dark-web kaynak gövdesi değişti.",
+                            )
+                        read_darkweb_source_in(connection, planned["record_id"])
                     else:
                         if planned["current_body_archived"]:
                             current_body = connection.execute(
@@ -1190,6 +1390,37 @@ class SQLiteDataRetentionRepository:
                                 "UPDATE telemetry_record_versions SET body_json=? WHERE id=?",
                                 (canonical(version["body"]), version["id"]),
                             )
+                    elif family == CTI_FAMILY:
+                        if active_key != CTI_FAMILY + ":" + record_id:
+                            raise StorageError("Saklama arşiv kapsamı bozuk.")
+                        current = connection.execute(
+                            "SELECT snapshot_json,report_json FROM cti_analysis_runs WHERE id=?",
+                            (record_id,),
+                        ).fetchone()
+                        if current != (marker(item_id, "snapshot", snapshot_sha),
+                                       marker(item_id, "report", report_sha)):
+                            raise StorageError("Saklama arşiv işaretçisi değişmiş.")
+                        connection.execute(
+                            "UPDATE cti_analysis_runs SET snapshot_json=?,report_json=? WHERE id=?",
+                            (unpack(snapshot_body, snapshot_size, snapshot_sha),
+                             unpack(report_body, report_size, report_sha), record_id),
+                        )
+                    elif family == DARKWEB_SOURCE_FAMILY:
+                        if active_key != DARKWEB_SOURCE_FAMILY + ":" + record_id:
+                            raise StorageError("Saklama arşiv kapsamı bozuk.")
+                        current = connection.execute(
+                            "SELECT body_json,body_sha256,active FROM darkweb_source_records "
+                            "WHERE id=?", (record_id,),
+                        ).fetchone()
+                        if (current is None or current[2] != 0
+                                or current[0] != marker(item_id, "report", report_sha)
+                                or current[1] != report_sha):
+                            raise StorageError("Saklama arşiv işaretçisi değişmiş.")
+                        connection.execute(
+                            "UPDATE darkweb_source_records SET body_json=? "
+                            "WHERE id=? AND active=0",
+                            (unpack(report_body, report_size, report_sha), record_id),
+                        )
                     else:
                         raise StorageError("Saklama arşivinde bilinmeyen veri ailesi var.")
                     connection.execute(
@@ -1198,6 +1429,14 @@ class SQLiteDataRetentionRepository:
                     )
                     if family == FAMILY:
                         SQLiteUnifiedMonitoringRepository._run(connection, record_id)
+                    elif family == CTI_FAMILY:
+                        from xti.adapters.sqlite_cti_analysis import run_in as read_cti_run_in
+                        read_cti_run_in(connection, record_id)
+                    elif family == DARKWEB_SOURCE_FAMILY:
+                        from xti.adapters.sqlite_darkweb_monitoring import (
+                            source_record_in as read_darkweb_source_in,
+                        )
+                        read_darkweb_source_in(connection, record_id)
                     else:
                         read_telemetry_record_in(connection, record_id)
                     restored.append({"archive_item_id": item_id, "family": family,

@@ -1,6 +1,6 @@
 # XTI ekip teslim rehberi
 
-**Sürüm 0.195.1 · çekirdek şema 101.** Bu rehber, yeni ekip üyesinin repoyu
+**Sürüm 0.197.0 · çekirdek şema 103.** Bu rehber, yeni ekip üyesinin repoyu
 klonlayıp hangi bölümlerin çalıştığını tek akışta doğrulaması içindir. Dış API
 anahtarlarını peşinen istemez.
 

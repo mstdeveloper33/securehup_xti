@@ -79,7 +79,8 @@ def archived_value(connection, *, run_id: str, field: str, value: str | None,
     ).fetchone()
     if row is None or row[0] != run_id or row[1] != family or row[8] != 1:
         raise ValueError("retention archive binding")
-    if family == "unified_monitoring_runs":
+    if family in ("unified_monitoring_runs", "cti_analysis_runs",
+                  "darkweb_source_records"):
         if row[9] != family + ":" + run_id:
             raise ValueError("retention archive binding")
     elif family == "telemetry_records":

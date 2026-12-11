@@ -6,6 +6,7 @@ from xti.adapters.telemetry_schema import (
     PREVIOUS_CASE_DDL,
     TABLES,
 )
+from tests.retention_legacy_fixture import retention_layout_v97
 
 
 def telemetry_layout_v97(connection):
@@ -22,6 +23,7 @@ def telemetry_layout_v97(connection):
         if connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
             raise ValueError("Fixture contains schema98 telemetry evidence")
         connection.execute(f"DROP TABLE {table}")
+    retention_layout_v97(connection)
     case_row = connection.execute(
         "SELECT sql FROM sqlite_schema WHERE type='table' AND name='case_evidence'"
     ).fetchone()

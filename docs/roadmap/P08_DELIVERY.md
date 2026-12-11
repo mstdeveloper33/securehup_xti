@@ -1,7 +1,7 @@
 # P08 — Kuruluş saklama, koruma ve audit teslim kartı
 
-23 Kasım 2026. **Durum: H05'in P07 izleme ve P12 telemetri gövdeleri için
-iki güvenli ailesi,
+10 Aralık 2026. **Durum: H05'in P07 izleme, P12 telemetri, P04 CTI analiz ve
+pasif P11 dark-web kaynak gövdeleri için dört güvenli ailesi,
 H07'nin retention yazma audit'i, I03'ün teknik amaç/dayanak/koruma desteği ve
 J01'in kayıpsız provenance zinciri uygulandı. Tüm veri aileleri, okuma audit'i,
 mevzuat uygunluğu ve haricî soğuk depo tamamlandı sayılmaz.**
@@ -9,7 +9,8 @@ mevzuat uygunluğu ve haricî soğuk depo tamamlandı sayılmaz.**
 ## Kullanıcı sonucu ve gereksinimler
 
 - **H05:** Kuruluş bazlı yaş/parti politikası; yazmasız plan; yedekli,
-  kayıpsız ve geri alınabilir P07 izleme/P12 telemetri gövde arşivi.
+  kayıpsız ve geri alınabilir P07 izleme/P12 telemetri/P04 CTI analiz/P11
+  dark-web kaynak gövde arşivi.
 - **H07 desteği:** Politika, hold, archive, restore, recovery ve hata
   mutasyonları için zincirli aktör/gerekçe audit'i. Güvenilir kullanıcı
   kimliği ve okuma audit'i platform katmanında kalır.
@@ -24,7 +25,9 @@ mevzuat uygunluğu ve haricî soğuk depo tamamlandı sayılmaz.**
 |---|---|---|
 | XTI P07 run kayıtları | Entegre | Yönetilen kuruluş kapsamlı izleme kanıtı ailesi |
 | XTI P12 telemetri kayıtları | Entegre | Güncel gövde ve değişmez sürümler için çok kuşaklı arşiv |
-| SQLite şema 99 | Entegre | Politika, olay, hold, run, arşiv, audit ve tekrar makbuzu |
+| XTI P04 CTI analiz çalışmaları | Entegre | Profil sahipli snapshot/report gövdesi ve şeffaf `run.show`/rapor |
+| XTI P11 pasif dark-web kaynak kayıtları | Entegre | Doğrudan kuruluş sahipli `body_json`, yalnız pasif kayıt ve şeffaf `source.record.show` |
+| SQLite şema 103 | Entegre | Politika, olay, hold, run, arşiv, audit ve tekrar makbuzu |
 | Python stdlib `zlib` | Entegre | Boyut sınırlı kayıpsız sıkıştırma |
 | Engine/platform JSON v1 | Entegre | Salt okuma ve workspace çitli yazma |
 | Haricî repo/API/paket | Yok | P08 ağsızdır |
@@ -46,15 +49,17 @@ mevzuat uygunluğu ve haricî soğuk depo tamamlandı sayılmaz.**
 7. Mutasyonlar zincirli audit olayıdır. Liste yüzeyleri cursor ile sayfalanır.
 8. P12 güncellemesi yeni sıcak sürümü ve yeni arşiv kuşağını oluşturabilir;
    eski kuşağı geri yüklemek yeni güncel gövdeyi ezmez.
-9. Şema96→97 ve 98→99 açık migrate, değişmemiş eski verinin kurtarma
-   yedeğiyle geçer.
+9. Şema96→97, 98→99, 101→102 ve 102→103 açık migrate, değişmemiş eski
+   verinin kurtarma yedeğiyle geçer.
 
 ## Güvenlik ve doğruluk sınırları
 
 - P08 otomatik mantıksal silme, `VACUUM`, dış dosya taşıma veya zamanlayıcı
   çalıştırmaz.
-- P07 `unified_monitoring_runs` ve P12 `telemetry_records` gövdeleri yönetilir.
-  Vaka kanıtı, review, alarm ve karar kayıtları daima korunur.
+- P07 `unified_monitoring_runs`, P12 `telemetry_records`, P04
+  `cti_analysis_runs` ve pasif P11 `darkweb_source_records` gövdeleri yönetilir.
+  Etkin dark-web kaynağı, vaka kanıtı, aday, review, change, alarm ve karar
+  kayıtları daima korunur.
 - Cowrie/CAPE kurulmaz, başlatılmaz ve zararlı örnek çalıştırılmaz; P12
   saklama yalnız önceden normalize edilip XTI'ya alınmış kayıtları işler.
 - Audit hash zinciri bütünlük kontrolüdür; dijital imza veya kimlik doğrulama
@@ -90,6 +95,30 @@ PYTHONPYCACHEPREFIX=/tmp/xti-pyc ./scripts/python \
   scripts/check-telemetry-retention-delivery.py
 ```
 
+## CTI ailesi kabulü (9 Aralık 2026)
+
+- Hedefli 5 test: şeffaf arşiv/görünüm, restore, hold, aktif vaka kanıtı,
+  kiracı izolasyonu ve şema101→102 satır/id koruması.
+- Kapasite: iki kiracı; 150 kuruluş CTI + 30 yabancı kayıt; 50'lik üç parti;
+  150 arşiv kalemi; yabancı 30 kayıt sıcak kaldı; 181 mantıksal kayıt korundu.
+- Komut: `./scripts/python -m unittest tests.test_cti_retention -v`.
+- Tam macOS kapısı: 3.733 test / 3.255,329 sn / OK (4 Linux atlaması).
+- Tam Linux kapısı: 3.733 test / 3.133,463 sn / OK; şema64→102
+  yükseltme/kurtarma PASS (geçici kabul commit'i c04baac).
+- Aile seçimi: [ADR0202](../decisions/0202-cti-analysis-retention-family.md).
+
+## Dark-web kaynak ailesi kabulü (10 Aralık 2026)
+
+- Hedefli 4 test: pasif `body_json` arşivi/şeffaf okuma/restore, etkin kayıt
+  ve hold koruması, kiracı izolasyonu ve şema102→103 satır/id koruması.
+- Kapasite: iki kiracı; 150 pasif kuruluş + 30 yabancı kayıt; 50'lik üç parti;
+  150 arşiv kalemi; yabancı 30 kayıt sıcak kaldı; 183 mantıksal kayıt korundu.
+- Komut: `./scripts/python -m unittest tests.test_darkweb_retention -v`.
+- Tam macOS kapısı: 3.737 test / 4.128,835 sn / OK (4 Linux atlaması).
+- Tam Linux kapısı: 3.737 test / 3.432,911 sn / OK; şema64→103
+  yükseltme/kurtarma PASS (geçici kabul commit'i 4d59ba2).
+- Aile seçimi: [ADR0203](../decisions/0203-darkweb-source-retention-family.md).
+
 ## Açık doğrulamalar
 
 Bu sınırlar kalıcı olarak [NOTES N-051](../../NOTES.md#n-051--p08-retention-audit-ve-mevzuat-sınırı)
@@ -98,9 +127,12 @@ altında sahipleri ve kapanış koşullarıyla izlenir.
 1. Push sonrasında gerçek Linux kurulum/yükseltme sonucu ayrı kaydedilecek.
 2. Okuma erişim audit'i, güvenilir kullanıcı/RBAC, scheduler ve bölgesel
    depolama tüketici platform/işletim kapsamındadır.
-3. P07 ve P12 dışındaki yeni veri ailesi kendi silme/koruma/provenance/
-   restore kabulü olmadan P08 kataloğuna eklenmeyecektir.
+3. P07/P12/P04 CTI/P11 dark-web dışındaki yeni veri ailesi kendi
+   silme/koruma/provenance/restore kabulü olmadan P08 kataloğuna eklenmeyecektir.
 
-Kullanım: [DATA_RETENTION](../DATA_RETENTION.md). Mimari karar:
-[ADR0193](../decisions/0193-organization-retention-and-audit.md) ve P12
-genişletmesi [ADR0197](../decisions/0197-telemetry-retention-generations.md).
+Kullanım: [DATA_RETENTION](../DATA_RETENTION.md). Mimari kararlar:
+[ADR0193](../decisions/0193-organization-retention-and-audit.md), P12
+genişletmesi [ADR0197](../decisions/0197-telemetry-retention-generations.md),
+CTI ailesi [ADR0202](../decisions/0202-cti-analysis-retention-family.md) ve
+dark-web kaynak ailesi
+[ADR0203](../decisions/0203-darkweb-source-retention-family.md).

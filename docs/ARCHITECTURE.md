@@ -1,6 +1,6 @@
 # XTI Motorunun Mimarisi
 
-0.195.1 P05 XposedOrNot emekliliği: saf profil kuralı `xposedornot_domain`
+0.197.0 P05 XposedOrNot emekliliği: saf profil kuralı `xposedornot_domain`
 kaynağını tarihî kaynak sınıfına taşır; yeni profile veya yazma sözleşmesine
 giremez. `DarkwebService` ve üretim composition'ı credential domain, secret ve
 parola portlarına artık bağımlı değildir. CLI ve Platform ağ işlemi kaldırılmış,
@@ -9,6 +9,25 @@ korunmuştur. SQLite şema101 değişmez; provider kimliği, maskeli kanıt, kar
 vaka ve hash zinciri yeniden yazılmaz. Repository'nin tarihî ayrıştırma ve
 recovery yolu veri uyumluluğu içindir, yeni toplama yeteneği değildir.
 [Karar](decisions/0201-retire-xposedornot-new-use.md).
+
+0.196.0 P08 CTI analiz saklama: `cti_analysis_runs` üçüncü yönetilen aile
+olarak eklendi. Aile sahipliği `cti_analysis_profiles.organization_id` üzerinden
+kurulur; tamamlanmış çalışmaların `snapshot_json` ve `report_json` gövdeleri
+yedek sonrası kayıpsız arşivlenir. `run_in` ve `run_summary_in` arşiv
+işaretçisini şeffaf açar; hold, aktif CTI vaka kanıtı ve kiracı sınırı plan
+dışında tutulur. Paylaşımlı `content_evidence` sahiplik belirsizliği nedeniyle
+aile seçilmedi. Şema 101→102 yalnız iki retention CHECK bağını genişletir;
+eski satırlar ve kimlikler korunur. [Kullanım](DATA_RETENTION.md),
+[karar](decisions/0202-cti-analysis-retention-family.md).
+
+0.197.0 P08 dark-web kaynak saklama: `darkweb_source_records` dördüncü
+yönetilen aile olarak eklendi. Aile doğrudan `organization_id` taşır. Plan
+yalnız `active=0` eski kaynak kayıtlarını seçer; etkin kayıtlar, hold ve
+kiracı sınırı korunur. `body_json` tek gövde olarak yedekli kayıpsız
+arşivlenir; `source_record_in` ve `source.record.show` işaretçiyi şeffaf açar.
+Şema 102→103 yalnız iki retention CHECK bağını genişletir; eski satırlar ve
+kimlikler korunur. [Kullanım](DATA_RETENTION.md),
+[karar](decisions/0203-darkweb-source-retention-family.md).
 
 0.195.0 P06 abuse iletişim uzantısı: saf `abuse_contacts` kuralları hedef,
 RDAP/security.txt/WHOIS ayrıştırma, aday kimliği, kaynak sonucu ve insan kararını

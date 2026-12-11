@@ -60,22 +60,27 @@ class SetupScriptTests(unittest.TestCase):
             setup.write_bytes((PROJECT_ROOT / "setup").read_bytes())
             setup.chmod(0o700)
             (scripts / "setup-brand").write_text(
-                "#!/bin/sh\nset -eu\nprintf 'brand\\n' >> \"$XTI_ORDER\"\n",
+                "#!/bin/sh\nset -eu\nprintf 'brand:%s\\n' \"${XTI_PYTHON-unset}\" >> \"$XTI_ORDER\"\n",
                 encoding="utf-8",
             )
             (scripts / "setup-brand").chmod(0o700)
-            (scripts / "setup-code").write_text("#!/bin/sh\nset -eu\nprintf 'code\\n' >> \"$XTI_ORDER\"\n")
+            (scripts / "setup-code").write_text(
+                "#!/bin/sh\nset -eu\nprintf 'code:%s\\n' \"${XTI_PYTHON-unset}\" >> \"$XTI_ORDER\"\n"
+            )
             (scripts / "setup-code").chmod(0o700)
-            (scripts / "setup-protection").write_text("#!/bin/sh\nset -eu\nprintf 'protection\\n' >> \"$XTI_ORDER\"\n")
+            (scripts / "setup-protection").write_text(
+                "#!/bin/sh\nset -eu\nprintf 'protection:%s\\n' \"${XTI_PYTHON-unset}\" >> \"$XTI_ORDER\"\n"
+            )
             (scripts / "setup-protection").chmod(0o700)
             (root / "xti").write_text(
-                "#!/bin/sh\nset -eu\nprintf 'core:%s\\n' \"$1\" >> \"$XTI_ORDER\"\n",
+                "#!/bin/sh\nset -eu\nprintf 'core:%s:%s\\n' \"$1\" \"${XTI_PYTHON-unset}\" >> \"$XTI_ORDER\"\n",
                 encoding="utf-8",
             )
             (root / "xti").chmod(0o700)
             order = root / "order.txt"
             environment = os.environ.copy()
             environment["XTI_ORDER"] = str(order)
+            environment["XTI_PYTHON"] = "/opt/acceptance/python"
 
             result = subprocess.run(
                 [str(setup)],
@@ -86,7 +91,12 @@ class SetupScriptTests(unittest.TestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(order.read_text().splitlines(), ["brand", "code", "protection", "core:init"])
+            self.assertEqual(order.read_text().splitlines(), [
+                "brand:/opt/acceptance/python",
+                "code:unset",
+                "protection:unset",
+                "core:init:unset",
+            ])
             self.assertIn("Maigret ve Sherlock: doğrulandı", result.stdout)
             self.assertIn("RSS/Atom haber okuyucusu: doğrulandı", result.stdout)
 

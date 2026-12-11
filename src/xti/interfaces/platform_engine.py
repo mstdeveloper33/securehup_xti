@@ -18,7 +18,7 @@ from xti.domain.brand_protection import BrandProtectionError
 from xti.domain.cti_analysis import CtiAnalysisError
 from xti.domain.darkweb_monitoring import DarkwebError
 from xti.domain.unified_monitoring import MonitoringError
-from xti.domain.data_retention import RetentionError
+from xti.domain.data_retention import FAMILIES, RetentionError
 from xti.domain.telemetry import TelemetryError
 from xti.domain.reports import ReportError
 from xti.domain.company_workspace import CompanyWorkspaceError
@@ -122,7 +122,7 @@ def platform_manifest():
         },
         'data_retention': {
             'policy': 'organization-retention-v1',
-            'managed_families': ['unified_monitoring_runs'],
+            'managed_families': list(FAMILIES),
             'automatic_logical_delete': False,
             'case_evidence_auto_protected': True,
             'workspace_fence': True,

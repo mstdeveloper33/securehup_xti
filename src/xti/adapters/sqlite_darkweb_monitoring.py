@@ -9,6 +9,7 @@ import re
 import sqlite3
 from uuid import uuid4
 
+from xti.adapters.retention_payloads import archived_value
 from xti.adapters.sqlite import SQLiteAssetRepository, StorageError
 from xti.adapters.sqlite_organization_scope import read_organization_scope
 from xti.domain.assets import ValidationError, normalize_domain
@@ -47,10 +48,13 @@ XPOSEDORNOT_DOMAIN_URL = "https://api.xposedornot.com/v1/domain-breaches/"
 
 
 def _one(connection, table: str, identifier: str) -> dict:
-    row = connection.execute(f"SELECT * FROM {P + table} WHERE id=?", (identifier,)).fetchone()
+    cursor = connection.execute(f"SELECT * FROM {P + table} WHERE id=?", (identifier,))
+    row = cursor.fetchone()
     if row is None:
         raise DarkwebError("not_found", "Dark web kaydı bu çalışma alanında bulunamadı.")
-    return dict(row)
+    if isinstance(row, sqlite3.Row):
+        return dict(row)
+    return {column[0]: value for column, value in zip(cursor.description, row)}
 
 
 def _decoded(row, *fields: str) -> dict:
@@ -321,6 +325,11 @@ def _source_state(raw: str | None, checksum: str | None) -> dict | None:
 def source_record_in(connection, identifier: str) -> dict:
     raw = _one(connection, "source_records", identifier)
     body_checksum = raw["body_sha256"]
+    raw["body_json"] = archived_value(
+        connection, run_id=identifier, field="report",
+        value=raw["body_json"], checksum=body_checksum,
+        family="darkweb_source_records",
+    )
     result = _decoded(raw, "body")
     result["body_sha256"] = body_checksum
     if (

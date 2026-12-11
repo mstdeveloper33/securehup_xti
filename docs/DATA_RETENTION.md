@@ -1,19 +1,21 @@
 # Kuruluş verisi saklama, koruma ve arşiv
 
-XTI 0.192.0 / P08+P12, eski birleşik izleme ve normalize telemetri
-kanıtlarının JSON gövdelerini kuruluş politikasıyla kayıpsız sıkıştırır.
-Kayıt kimliği, hash, zaman, alarm, sürüm, insan kararı ve vaka bağı silinmez.
-Arşivlenmiş kanıt normal `monitoring.*` ve `telemetry.*` okumalarında aynı
+XTI 0.197.0 / P08+P12+P04+P11, eski birleşik izleme, normalize telemetri, CTI
+analiz ve pasif dark-web kaynak kanıtlarının JSON gövdelerini kuruluş
+politikasıyla kayıpsız sıkıştırır. Kayıt kimliği, hash, zaman, alarm, sürüm,
+insan kararı ve vaka bağı silinmez. Arşivlenmiş kanıt normal `monitoring.*`,
+`telemetry.*`, `cti.run.show`/rapor ve `source.record.show` okumalarında aynı
 sonuçla açılır.
 
 Bu paket genel bir “bütün tabloları süre dolunca sil” özelliği değildir.
-Açıkça yönetilen aileler `unified_monitoring_runs` ve `telemetry_records`
-gövdeleridir. Bilinmeyen bir aile kapalı biçimde reddedilir. Eski `journals.*`
-belge arşivi kendi mevcut yaşam döngüsünü korur.
+Açıkça yönetilen aileler `unified_monitoring_runs`, `telemetry_records`,
+`cti_analysis_runs` ve `darkweb_source_records` gövdeleridir. Bilinmeyen bir
+aile kapalı biçimde reddedilir. Eski `journals.*` belge arşivi kendi mevcut
+yaşam döngüsünü korur.
 
 ## Güvenli başlangıç
 
-Mevcut veri alanını önce güncel şema 101'e yükselt:
+Mevcut veri alanını önce güncel şema 103'e yükselt:
 
 ```sh
 ./xti migrate
@@ -25,7 +27,11 @@ Mevcut veri alanını önce güncel şema 101'e yükselt:
 saklama modeli şema98→99 geçişinde mevcut P08 politika, hold, arşiv ve audit
 kimliklerini korur; P11 şema99→100 geçişi bu verileri değiştirmeden yalnız
 dark-web kaynak tablolarını, P06 abuse iletişim uzantısı şema100→101 geçişi
-ise yeni iletişim tablolarını boş başlatır.
+ise yeni iletişim tablolarını boş başlatır. P08 CTI ailesi şema101→102
+geçişinde yalnız retention hold/arşiv aile CHECK bağını genişletir; mevcut
+politika, hold, arşiv, audit ve sequence değerleri korunur. P08 dark-web
+kaynak ailesi şema102→103 geçişinde aynı tabloları yalnız dört aileyi kabul
+edecek biçimde genişletir; mevcut satırlar korunur.
 Politika oluşturmak için kuruluş UUID'si gerekir:
 
 ```sh
@@ -34,6 +40,8 @@ Politika oluşturmak için kuruluş UUID'si gerekir:
   --organization ORGANIZATION_UUID \
   --family unified_monitoring_runs \
   --family telemetry_records \
+  --family cti_analysis_runs \
+  --family darkweb_source_records \
   --archive-after-days 90 \
   --batch-limit 100 \
   --purpose "Güvenlik izleme kanıtı" \
@@ -76,8 +84,9 @@ SQLite kurtarma yedeği alır.
 
 ## Koruma (hold)
 
-Kuruluşun tamamını, tek izleme çalışmasını veya tek telemetri kaydını saklama
-politikasından koruyabilirsin:
+Kuruluşun tamamını, tek izleme çalışmasını, tek telemetri kaydını, tek CTI
+analiz çalışmasını veya tek dark-web kaynak kaydını saklama politikasından
+koruyabilirsin:
 
 ```sh
 ./xti retention hold-add \
@@ -108,6 +117,21 @@ Telemetri için aynı komutta `--family telemetry_records` ve
 olan kayıtlar da otomatik korunur. Sonradan değişen bir telemetri kaydı yeni
 sürüm üretirse eski arşiv bozulmaz; zamanı geldiğinde yeni sıcak sürüm ayrı,
 geri alınabilir bir arşiv nesli olur.
+
+CTI analiz çalışmaları için `--family cti_analysis_runs` ve
+`--record-id CTI_RUN_UUID` kullanılır. Yalnız tamamlanmış ve kesimden eski
+çalışmalar plana girer; `run.show` ve firma raporu arşiv işaretçisini şeffaf
+açar. Aktif `cti_analysis` vaka kanıtına bağlı adayın son çalışması ve adayın
+değişiklik ürettiği çalışmalar otomatik korunur; aday, review, change ve vaka
+kopyası silinmez. Paylaşımlı `content_evidence`, `brand_evidence` ve
+`code_evidence` gövdeleri bu aileye dahil değildir.
+
+Dark-web kaynak kayıtları için `--family darkweb_source_records` ve
+`--record-id DARKWEB_SOURCE_RECORD_UUID` kullanılır. Yalnız `active=0` eski
+kayıtlar plana girer; etkin kayıtlar, hold ve kiracı sınırı korunur.
+`body_json` tek gövde olarak arşivlenir; `source.record.show` ve kaynak kaydı
+okumaları aynı kanıtı döndürür. Kaynak kaydı yeniden etkinleşirse eski arşiv
+geri yüklemesi yeni sıcak gövdenin üzerine yazmaz.
 
 ## Geçmiş, denetim, geri yükleme ve kurtarma
 
@@ -164,8 +188,8 @@ gösterilecek onay ekranı tüketici platformun sorumluluğudur.
 
 - Arşiv kayıpsız zlib gövdesidir; her açılışta kanonik JSON ve SHA-256
   doğrulanır. Bu hash dijital imza veya kullanıcı kimliği kanıtı değildir.
-- Mantıksal izleme/telemetri kaydı, alarm, sürüm, review, vaka kanıtı ve
-  provenance silinmez.
+- Mantıksal izleme/telemetri/CTI çalışması, CTI adayı, dark-web kaynak kaydı,
+  review, change, alarm, sürüm, vaka kanıtı ve provenance silinmez.
 - Sıkıştırılmış gövde aynı SQLite veri alanındadır. Serbest SQLite sayfaları
   daha sonra yeniden kullanılabilir; dosyanın fiziksel boyutu `VACUUM`
   olmadan hemen küçülmeyebilir. P08 otomatik `VACUUM` çalıştırmaz.
@@ -178,6 +202,8 @@ gösterilecek onay ekranı tüketici platformun sorumluluğudur.
   işletim sürecinde tanımlanmalıdır.
 - P08 yeni ağ isteği, dış repo, ücretli API veya Python paketi eklemez.
 
-Mimari kararlar: [ADR0193](decisions/0193-organization-retention-and-audit.md)
-ve [ADR0197](decisions/0197-telemetry-retention-generations.md).
+Mimari kararlar: [ADR0193](decisions/0193-organization-retention-and-audit.md),
+[ADR0197](decisions/0197-telemetry-retention-generations.md),
+[ADR0202](decisions/0202-cti-analysis-retention-family.md) ve
+[ADR0203](decisions/0203-darkweb-source-retention-family.md).
 Teslim/kapasite kanıtı: [P08 teslim kartı](roadmap/P08_DELIVERY.md).

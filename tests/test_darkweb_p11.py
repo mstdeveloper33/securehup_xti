@@ -30,6 +30,7 @@ from xti.domain.darkweb_monitoring import DarkwebError, PREFIX
 from xti.domain.darkweb_source_intake import lunar_record
 from xti.domain.organizations import normalize_organization_target
 from tests.test_darkweb_monitoring import AT
+from tests.retention_legacy_fixture import retention_layout_v101
 
 
 class Response(BytesIO):
@@ -337,6 +338,7 @@ class P11MigrationTests(unittest.TestCase):
             path = Path(temporary) / "xti.db"
             SQLiteAssetRepository(path).initialize()
             with closing(sqlite3.connect(path)) as connection, connection:
+                retention_layout_v101(connection)
                 connection.execute("PRAGMA user_version=99")
                 self.assertEqual(validate_schema(connection, allow_legacy=True), 99)
                 connection.execute(
@@ -364,6 +366,7 @@ class P11MigrationTests(unittest.TestCase):
                 "idempotency_key": "legacy-profile",
             }, AT)
             with closing(sqlite3.connect(path)) as connection, connection:
+                retention_layout_v101(connection)
                 for table in V99_DEFINITIONS:
                     columns = ["sequence", *(name for name, _ in V99_DEFINITIONS[table])]
                     names = ",".join(columns)

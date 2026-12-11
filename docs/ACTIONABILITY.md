@@ -33,7 +33,7 @@ Eski veri alanında önce kurtarma yedeği üreten açık geçiş gerekir:
 ./xti migrate
 ```
 
-Güncel geçiş şema 101'e ulaşır. Eski vaka, IOC, kaynak ve P06 kayıtları
+Güncel geçiş şema 103'e ulaşır. Eski vaka, IOC, kaynak ve P06 kayıtları
 korunur; abuse iletişim tabloları yalnız yeni kayıtlar için eklenir.
 
 ## Runbook

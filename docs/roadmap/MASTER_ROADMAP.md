@@ -1,6 +1,6 @@
 # XTI — Ana geliştirme ve özellik tamamlama planı
 
-**Tarih:** 26 Kasım 2026 · **Plan:** 1 · **Başlangıç motoru:** 0.179.0 · **P01 çalışması:** 0.180.0 · **P02 çalışması:** 0.181.0 · **P03 çalışması:** 0.182.0 · **P04 çalışması:** 0.183.0 · **P05 çalışması:** 0.185.0 · **P05 bakım çalışması:** 0.185.0/0.195.1 · **P06 çalışması:** 0.186.0/0.195.0 · **P07 çalışması:** 0.187.0 · **P08 çalışması:** 0.188.0/0.192.0 · **P09 çalışması:** 0.189.0 · **P10 çalışması:** 0.190.0 · **P11 çalışması:** 0.193.0 · **P12 çalışması:** 0.191.0/0.192.0 · **Ekip teslim kapısı:** 0.194.0.
+**Tarih:** 9 Aralık 2026 · **Plan:** 1 · **Başlangıç motoru:** 0.179.0 · **P01 çalışması:** 0.180.0 · **P02 çalışması:** 0.181.0 · **P03 çalışması:** 0.182.0 · **P04 çalışması:** 0.183.0 · **P05 çalışması:** 0.185.0 · **P05 bakım çalışması:** 0.185.0/0.197.0 · **P06 çalışması:** 0.186.0/0.195.0 · **P07 çalışması:** 0.187.0 · **P08 çalışması:** 0.188.0/0.192.0/0.196.0/0.197.0 · **P09 çalışması:** 0.189.0 · **P10 çalışması:** 0.190.0 · **P11 çalışması:** 0.193.0 · **P12 çalışması:** 0.191.0/0.192.0 · **Ekip teslim kapısı:** 0.194.0.
 
 Bu belge yeni çalışmalar için tek ana plandır. Kullanıcının A–K listesindeki
 **76 gereksinimin tamamını** kaydeder; hiçbir satır sessizce kaldırılmaz.
@@ -193,7 +193,7 @@ soyut bir özellik kopyası yazılmaz; dış gereksinim açık tutulur.
 | 5 | **P05 — Dark web ve credential kapsamı** | Seçilen yeraltı/veri sağlayıcılarında firma ve tedarikçi iddialarını kaynaklarıyla izle; credential eşleşmesini maskeli ve kapsamlı göster. | Seçilmiş kaynak motoru, yerel/geçiş/firma/kuyruk/kurtarma/yedek ve iki firma20.000 bulgu kapasite kabulü uygulandı. 0.195.1'de XposedOrNot yeni kullanım yolları çok-firmalı ürün kararıyla kapatıldı; eski maskeli kanıt salt okunur korunur. Lunar toplu maruziyeti ve AIL metadata bağlantısı devam eder. Forum/pazar kapsamı seçilmiş canlı kaynak bekliyor; kamu ransomware akışı bütün dark web kabulü değildir. [Teslim kartı](P05_DELIVERY.md), [karar](../decisions/0201-retire-xposedornot-new-use.md). |
 | 6 | **P06 — Aksiyon ve paylaşım** | Kanıtlı rapor, vaka prosedürü, insan onaylı takedown ve toplu IOC alışverişi. | G01/G03/G04/G05 ve G02 desteği uygulandı; 0.195.0 vaka kanıtına bağlı, insan incelemeli abuse iletişim rotasını ekledi. Tam repo/Linux ve ticari kaynak kabulü açık. LLM, geniş STIX/TAXII, e-posta/SMS ertelendi; SIEM/SOAR/ticket bağlayıcıları kullanıcı kararıyla kapsam dışı. [Ana teslim](P06_DELIVERY.md), [iletişim ek teslimi](P06_ABUSE_CONTACT_DELIVERY.md). |
 | 7 | **P07 — Birleşik izleme ve alarm politikası** | Domain, marka, IP, kelime, kişi ve tedarikçiyi saklı kanıtta ortak politika, sessiz başlangıç, fark, alarm, inceleme ve vaka zincirinde izle. | Yerel motor, firma JSON'u, recovery ve kapasite kabulü tamam; haricî bildirim ve gerçek scheduler platform/işletimde açık. [Teslim](P07_DELIVERY.md). |
-| 8 | **P08 — Saklama, hold ve audit temeli** | Eski büyük izleme gövdelerini kuruluş politikasıyla kayıpsız arşivle, hold/vaka kanıtını koru ve mutasyon zincirini denetle. | P07 izleme ve P12 telemetri gövdeleri tamam; diğer aileler, okuma audit'i, haricî soğuk depo ve mevzuat kararı açık. [Teslim](P08_DELIVERY.md). |
+| 8 | **P08 — Saklama, hold ve audit temeli** | Eski büyük izleme gövdelerini kuruluş politikasıyla kayıpsız arşivle, hold/vaka kanıtını koru ve mutasyon zincirini denetle. | P07 izleme, P12 telemetri, P04 CTI ve pasif P11 dark-web kaynak gövdeleri tamam; diğer aileler, okuma audit'i, haricî soğuk depo ve mevzuat kararı açık. [Teslim](P08_DELIVERY.md). |
 | 9 | **P09 — Kaynak ve feed yönetişimi** | Her connector'ü erişim, maliyet, dil/bölge, kanıt, kota, hata ve ticari veri kararıyla tek sürümlü katalogda yönet. | Temel 49 manifest ve 10.000 kayıt kapasite kabulü uygulandı; sonraki seçilmiş kaynaklarla güncel katalog 59 manifesttir. Canlı kaynakların kendi kabulleri ve hukuk/ticari kararları ayrı açık. [Teslim](P09_DELIVERY.md). |
 | 10 | **P10 — Mevcut içerik kaynaklarındaki gerçek kapsam boşlukları** | `news`, `mentions` ve firma/tedarikçi içerik yaşam döngüsünü yeniden yazmadan yalnız seçilmiş yeni sosyal gönderi, forum veya kanal kaynağını mevcut akışa bağla. | **Teknik teslim tamam:** Bluesky genel gönderi araması mevcut P02 akışına bağlandı; SecureHup boş sonuç ve pozitif gerçek yanıt kabulü geçti. Ticari saklama/gösterim kararı açık. [Teslim](P10_DELIVERY.md). |
 | 11 | **P11 — Yeraltı ve credential kaynak genişletme** | Yasal ve seçilmiş forum/pazar/Tor veya stealer-log sağlayıcısını mevcut maskeli dark-web yaşam döngüsüne bağla. | Teknik motor teslim edildi: Lunar toplu domain maruziyeti canlı doğrulandı; AIL 7.x için ham içeriksiz/hash bağlı zarf, geçmiş, inceleme, firma JSON'u, recovery ve şema100 tamamlandı. Hedefli 49 test ile 2.354 hızlı/3.699 tam repo kapısı geçti. Gerçek AIL kurulumu, seçilmiş yasal yeraltı kaynağı ve canlı tracker olayı açık olduğundan A02/A10'un geniş dış kaynak kapsamı kısmi kalır. [Teslim kartı](P11_DELIVERY.md). |
@@ -226,6 +226,12 @@ Süre taahhüdü kaynak/araç ön incelemesi ve iş yükü belirlenmeden verilme
   paketin içinde tamamlanır; gerçek UI/SSO bağlantısı yapılmış sayılmaz.
 - **DIŞ — Hedef dışında:** Genel saldırı/istismar otomasyonu ve otomatik
   engelleme mevcut motor hedefi değildir. Liste satırları görünür tutulur.
+
+**Linux kabul durumu (9 Aralık 2026):** Temiz Ubuntu 24.04 aarch64 VM'de
+P01–P12 kod tabanının çekirdek kurulumu, marka araçları, handoff, 3.728
+testlik tam regresyonu ve şema64→101 yükseltme/kurtarma yolu geçti. Bu yerel
+VM kabulüdür; push sonrası gerçek Linux CI/release kapısı ve Tavily anahtar
+rotasyonu açıktır.
 
 ## 4. Bir özelliğin başlanmadan önce hazırlanacak kartı
 
@@ -443,7 +449,7 @@ uygulanır. Mevcut yetenekler korunacak; yeniden sıfırdan yazılmayacaktır.
 | H02 | On-prem / air-gapped | Kısmi yerel Linux ve saklı veride çevrimdışı kullanım var. Tam çevrimdışı kurulum/güncelleme ve müşteri dağıtımı bekleyen ürün kararı. | OP (bekleyen karar) |
 | H03 | Çoklu bölge cloud | Yok. Bölgesel yerleşim, çoğaltma, kurtarma ve kayıp/gecikme hedefleriyle işletim kabulü gerekir. | OP, PL |
 | H04 | Petabyte veri gölü/arama | Yok. İş yükü ve performans hedefi olmadan ölçek iddiası olmaz; depo/arama ve kapasite kabulü ayrı proje. | OP |
-| H05 | Konfigüre retention/arşiv | P08'de P07 izleme ve P12 telemetri gövdeleri için kuruluş bazlı süre/parti, plan, hold, aktif vaka koruması, yedekli kayıpsız arşiv/restore tamamlandı. Tüm diğer kayıt aileleri, otomatik mantıksal silme ve haricî soğuk depo açık. | P08 iki aile tamam; OP genişleme |
+| H05 | Konfigüre retention/arşiv | P08'de P07 izleme, P12 telemetri, P04 CTI analiz ve pasif P11 dark-web kaynak gövdeleri için kuruluş bazlı süre/parti, plan, hold, aktif kayıt/vaka koruması, yedekli kayıpsız arşiv/restore tamamlandı. Tüm diğer kayıt aileleri, otomatik mantıksal silme ve haricî soğuk depo açık. | P08 dört aile tamam; OP genişleme |
 | H06 | RBAC/ince yetkilendirme | Firma sınırı var; kullanıcı yetki motoru yok. Platform rol kararını, motor veri/iş kapsamı kontrolünü sağlar. | PL, OP |
 | H07 | Kim neyi görüntüledi/değiştirdi audit | P08 retention politika/hold/archive/restore/recovery yazmaları aktör/gerekçe ve hash zinciriyle izlenir. Güvenilir oturum kimliği, platform geneli yazma ve okuma audit'i hâlâ eksik. | P08 teknik dilim; OP, PL açık |
 

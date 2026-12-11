@@ -1,7 +1,7 @@
 # XTI özellik kataloğu
 
-**Güncel sürüm:** 0.195.1 · **Çekirdek şema:** 101 · **Son güncelleme:**
-26 Kasım 2026.
+**Güncel sürüm:** 0.197.0 · **Çekirdek şema:** 103 · **Son güncelleme:**
+10 Aralık 2026.
 
 Bu dosya platformda bugün gerçekten kullanılabilen bütün kullanıcı
 yeteneklerinin sade envanteridir; planlanan bir özellik kodu, testi ve gerekli
@@ -13,10 +13,10 @@ geçmiş ve güncelleme komutlarını tek anlaşılır özellik altında birleş
 
 | Güncel bölüm | Özellik sayısı |
 |---|---:|
-| Aktif ve kullanılabilir | 412 |
+| Aktif ve kullanılabilir | 416 |
 | Kodu hazır, gereksinim bekliyor | 78 |
 | Beklemede, ertelenmiş veya kapsam dışı | 64 |
-| Toplam izlenen özellik/durum | 554 |
+| Toplam izlenen özellik/durum | 558 |
 
 ## Katalog nasıl güncellenecek?
 
@@ -460,18 +460,22 @@ geçmiş ve güncelleme komutlarını tek anlaşılır özellik altında birleş
 | Günlük arşivini geri yükleme | Arşivlenmiş günlük gövdesi bütünlüğü doğrulanarak sıcak kayda geri alınabilir. |
 | Kuruluş saklama politikası | Kuruluş için 7–3650 günlük yaş ve 1–1000 kayıtlık parti sınırı olan politika tanımlanabilir. |
 | Saklama amacı ve dayanağı | Her politika işleme amacı ve saklama dayanağını açık metin olarak taşır. |
-| Saklama planı | Hangi eski P07 izleme ve P12 telemetri gövdelerinin arşivlenebileceği aile bazında veri değiştirmeden gösterilir. |
-| Yedekli kayıpsız gövde sıkıştırma | Seçilen eski izleme veya telemetri gövdeleri işlem öncesi yedek alınarak zlib ile kayıpsız sıkıştırılır. |
-| Şeffaf arşiv okuma | Arşivlenmiş P07 izleme veya P12 telemetri sonucu normal kullanıcı görünümünde otomatik açılıp hash ile doğrulanır. |
+| Saklama planı | Hangi eski P07 izleme, P12 telemetri ve P04 CTI analiz gövdelerinin arşivlenebileceği aile bazında veri değiştirmeden gösterilir. |
+| Yedekli kayıpsız gövde sıkıştırma | Seçilen eski izleme, telemetri veya CTI snapshot/report gövdeleri işlem öncesi yedek alınarak zlib ile kayıpsız sıkıştırılır. |
+| Şeffaf arşiv okuma | Arşivlenmiş P07 izleme, P12 telemetri veya P04 CTI sonucu normal kullanıcı görünümünde otomatik açılıp hash ile doğrulanır. |
 | Kuruluş koruma kilidi | Bir kuruluştaki bütün yönetilen kayıtlar legal, case, investigation veya contractual hold ile korunabilir. |
-| Tek kayıt koruma kilidi | Belirli izleme çalışması veya telemetri kaydı bağımsız bir koruma kilidiyle arşiv planı dışında bırakılabilir. |
+| Tek kayıt koruma kilidi | Belirli izleme çalışması, telemetri kaydı veya CTI analiz çalışması bağımsız bir koruma kilidiyle arşiv planı dışında bırakılabilir. |
 | Çoklu bağımsız koruma | Aynı kayıt üzerindeki farklı koruma kilitleri ayrı ayrı kaldırılır ve biri kalırsa koruma devam eder. |
-| Aktif vaka kanıtı koruması | Etkin vakaya bağlı izleme çalışması veya telemetri kaydı otomatik olarak arşiv planından çıkarılır. |
+| Aktif vaka kanıtı koruması | Etkin vakaya bağlı izleme çalışması, telemetri kaydı veya CTI adayı otomatik olarak arşiv planından çıkarılır. |
 | Arşiv geri yükleme | Sıkıştırılmış gövde yeni yedek alındıktan sonra sıcak SQLite kaydına geri konabilir. |
 | Saklama çalışma geçmişi | Plan, arşiv, restore, hata ve kesinti çalışmaları kimlik ve sonuçlarıyla listelenebilir. |
 | Zincirli saklama audit'i | Politika, hold, arşiv, restore ve recovery yazmaları aktör, gerekçe ve önceki hash ile kaydedilir. |
 | Saklama kesinti kurtarma | Yarım saklama çalışması veri işlemini tekrarlamadan açıkça `interrupted` durumuna alınabilir. |
 | Saklama veri ailesi kataloğu | Motorun hangi veri ailesini güvenli biçimde arşivleyebildiği ve sınırları açıkça gösterilir. |
+| CTI analiz saklama politikası | Kuruluş bazlı 7–3650 günlük yaş ve 1–1000 kayıtlık parti sınırı CTI analiz çalışmaları için tanımlanabilir. |
+| CTI çalışma gövdesi arşivi | Eski tamamlanmış CTI snapshot/report gövdeleri yedek sonrası kayıpsız sıkıştırılır; `run.show` ve rapor okumaları aynı kanıtı döndürür. |
+| CTI arşiv koruması ve geri yükleme | CTI hold, aktif vaka kanıtı ve kiracı sınırı korunur; arşiv yeni yedek alınarak geri yüklenebilir. |
+| Dark web kaynak gövdesi arşivi | Arşivlenen eski P11 dark-web kaynak kayıtlarının JSON gövdeleri yedekli ve kayıpsız sıkıştırılır; kaynak kaydı okumaları aynı kanıtı döndürür. |
 
 ## M. Engine ve firma platformu bağlantı yüzeyi
 
@@ -571,7 +575,7 @@ izin, araç, doğrulanmış envanter veya işletim sistemi sağlanmadan canlı s
 | Gerçek VIP/yönetici takibi | İzlenecek kişinin adı, rolü, meşru hesapları ve kurum tarafından onaylanmış kapsamı gerekir. |
 | Gerçek Cowrie canlı kabulü | Ayrı, yetkili ve kısıtlı Cowrie kurulumu ile gerçek JSONL dosyasının güvenli aktarım ve hata senaryoları doğrulanmalıdır. |
 | Gerçek CAPE canlı kabulü | Üretim ağından ayrılmış CAPE ortamı, güvenli örnek prosedürü ve gerçek tamamlanmış `report.json` ile kabul yapılmalıdır. |
-| Linux P01–P12 teslim kabulü | Mevcut yerel kodun push edilip gerçek Linux CI, kurulum ve yükseltme çalışmalarıyla doğrulanması gerekir. |
+| Linux P01–P12 teslim kabulü | Temiz Ubuntu 24.04 VM'de kurulum, marka araçları, handoff, 3.728 testlik tam regresyon ve şema64→101 yükseltme/kurtarma geçti (9 Aralık 2026); push sonrası gerçek Linux CI kabulü açık. |
 
 ## C. Doğrulanmış ürün veya paket envanteri isteyen eski zafiyet yetenekleri
 

@@ -1,5 +1,28 @@
 # Değişiklik Kaydı
 
+## 0.197.0 — 10 Aralık 2026
+
+- P08 dördüncü ailesi olarak `darkweb_source_records` eklendi: yalnız pasif
+  (`active=0`) eski P11 kaynak gövdeleri yedekli kayıpsız arşivlenir; etkin
+  kayıtlar, hold ve kiracı sınırı korunur, `source.record.show` aynı kanıtı
+  döndürür.
+- Şema 102→103 geçişi mevcut retention satır/kimliklerini koruyarak genişletir;
+  `./xti migrate` yedek alır, hata halinde rollback yapar.
+- Hedefli dark-web retention testleri ve iki kiracılı 150+30 partili kapasite
+  testi eklendi.
+
+## 0.196.0 — 9 Aralık 2026
+
+- P08 üçüncü ailesi olarak `cti_analysis_runs` eklendi: kuruluş bazlı
+  politika, hold, aktif vaka kanıtı koruması, yedekli kayıpsız snapshot/report
+  arşivi, şeffaf `run.show`/rapor okuması ve geri yükleme.
+- Şema 101→102 geçişi mevcut retention kimlik/satırlarını koruyarak genişletir;
+  `./xti migrate` yedek alır, hata halinde rollback yapar.
+- `retention.capabilities` ve Engine/Platform manifestleri yönetilen üç aileyi
+  gösterir. CTI retention için 150+30 kiracılı partili kapasite testi eklendi.
+- Linux N-057 kanıtı ve `setup` `XTI_PYTHON` kapsam düzeltmesi bu sürümde
+  korunur; Tavily anahtar rotasyonu ve push sonrası CI açıktır.
+
 ## 0.195.1 — 26 Kasım 2026
 
 - Kullanıcı kararıyla XposedOrNot verified-domain ve parola önek entegrasyonunun

@@ -20,7 +20,9 @@ POLICY = "organization-retention-v1"
 PREFIX = "retention."
 FAMILY = "unified_monitoring_runs"
 TELEMETRY_FAMILY = "telemetry_records"
-FAMILIES = (FAMILY, TELEMETRY_FAMILY)
+CTI_FAMILY = "cti_analysis_runs"
+DARKWEB_SOURCE_FAMILY = "darkweb_source_records"
+FAMILIES = (FAMILY, TELEMETRY_FAMILY, CTI_FAMILY, DARKWEB_SOURCE_FAMILY)
 HOLD_KINDS = ("legal", "case", "investigation", "contractual")
 RUN_STATUSES = ("running", "complete", "failed", "interrupted")
 

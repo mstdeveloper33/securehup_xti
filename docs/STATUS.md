@@ -3,6 +3,57 @@
 Bugün kullanılabilen, özel gereksinim bekleyen ve henüz teslim edilmemiş
 bütün yeteneklerin sade listesi [özellik kataloğundadır](../FEATURE_CATALOG.md).
 
+**10 Aralık 2026 — 0.197.0, P08 dark-web kaynak gövdesi saklama (şema 103):**
+P08 dördüncü veri ailesi `darkweb_source_records` eklendi; aile doğrudan
+`organization_id` taşır. Plan yalnız `active=0` eski P11 kaynak kayıtlarını
+seçer; etkin kayıtlar, hold, aktif vaka kanıtı ve kiracı sınırı arşiv dışında
+kalır. `body_json` tek gövde olarak yedekli ve kayıpsız sıkıştırılır;
+`source_record_in` ve `source.record.show` arşiv işaretçisini şeffaf açar.
+Şema 102→103 mevcut retention satır/kimliklerini koruyan açık migration ile
+geçti. Hedefli 4 dark-web retention testi ve iki kiracılı 150+30 kayıt,
+50'lik partili kapasite testi geçti; tam macOS kapısı **3.737 test /
+4.128,835 saniye / OK** (4 Linux atlaması) ile hatasız tamamlandı. Temiz
+Ubuntu 24.04 VM'de çekirdek/marka kabul, tam Linux kapısı **3.737 test /
+3.432,911 saniye / OK** ve şema64→103 marka/theHarvester yükseltme/kurtarma
+kabulü `PASS` verdi (geçici kabul commit'i `4d59ba2`; ana repo commit/push
+edilmedi). Ayrıntı
+[ADR0203](decisions/0203-darkweb-source-retention-family.md).
+
+**9 Aralık 2026 — 0.196.0, P08 CTI analiz saklama (şema 102):**
+P08 üçüncü veri ailesi `cti_analysis_runs` eklendi; aile sahipliği
+`cti_analysis_profiles.organization_id` üzerinden kurulur. Tamamlanmış CTI
+çalışmalarının snapshot/report gövdeleri kuruluş politikasıyla yedekli ve
+kayıpsız arşivlenir; `run.show` ve şirket rapor okumaları aynı kanıtı döndürür.
+Hold, aktif CTI vaka kanıtı ve kiracı sınırı plan dışında kalır; geri yükleme
+yeni yedek alır. Paylaşımlı `content_evidence` sahiplik belirsizliği nedeniyle
+aile seçilmedi. Şema 101→102 mevcut retention satırlarını koruyan açık
+migration ile geçti; CTI retention için 150+30 kiracılı, 50'lik partili
+kapasite testi ve hedefli kabul testleri geçti; tam macOS kapısı **3.733 test /
+3.255,329 saniye / OK** (4 Linux atlaması) ile hatasız tamamlandı. Aynı
+0.196.0 çalışma ağacından türetilen geçici kabul commit'i ile temiz Ubuntu
+24.04 VM'de çekirdek/marka kabul, tam Linux kapısı **3.733 test / 3.133,463
+saniye / OK** ve şema64→102 marka/theHarvester yükseltme/kurtarma kabulü
+`PASS` verdi. Ana repo commit/push edilmedi. Dış hesap gerekmez.
+[Kullanım](DATA_RETENTION.md), [teslim](roadmap/P08_DELIVERY.md),
+[karar](decisions/0202-cti-analysis-retention-family.md).
+
+**9 Aralık 2026 — 0.195.1, N-057 temiz Linux kabulü ve kurulum düzeltmesi:**
+Temiz Ubuntu 24.04 aarch64 VM'de (Python 3.12.3) `cb8fa88` klonu üzerinde
+`scripts/check-linux-install.py` ve `scripts/check-linux-brand-install.py`
+`PASS` verdi; tam `./setup`, theHarvester ve `./handoff --profile full`
+başarılı oldu. Tam Linux kapısı **3.728 test / 2.952,751 saniye / OK** ile
+hatasız geçti; macOS'ta atlanan Linux işletim testleri bu turda çalıştı. Marka
+ve theHarvester için `scripts/check-linux-upgrade.py` gerçek şema64→101
+geçişini, yedekten boş alana geri dönüşü ve killed-installer recovery'yi
+`PASS` ile doğruladı. `./setup` içinde `XTI_PYTHON` yalnız marka kurulumuna
+uygulanacak biçimde sınırlandı; sonraki adımlar yönetilen `.venv` ile çalışır
+ve `tests/test_setup.py` bu sızmayı engelleyen regresyonu taşır. Tavily
+anahtarının rotasyonu ve push sonrası gerçek Linux CI kabulü açık kaldığı
+için N-057 tamamen kapanmadı.
+[Linux kabul](../scripts/check-linux-install.py),
+[marka kabulü](../scripts/check-linux-brand-install.py),
+[yükseltme](../scripts/check-linux-upgrade.py).
+
 **26 Kasım 2026 — 0.195.1, P05 XposedOrNot yeni kullanımının kapatılması:**
 Çok-firmalı müşteri ürününde ortak sağlayıcı hesabı veya müşteri başına ayrı
 XposedOrNot hesabı/domain doğrulaması istenmemesi kararlaştırıldı. Yeni profil

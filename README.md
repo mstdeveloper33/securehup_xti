@@ -1,5 +1,19 @@
 # XTI — Dijital Risk ve Tehdit İstihbaratı Motoru
 
+**0.197.0 — P08 dark-web kaynak saklama (şema 103):** Pasif P11 dark-web
+kaynak kayıtlarının JSON gövdeleri kuruluş politikasıyla yedekli ve kayıpsız
+arşivlenir; etkin kayıtlar, hold ve kiracı sınırı korunur, kaynak kaydı
+okumaları aynı kanıtı döndürür. Şema 102→103 açık `./xti migrate` ile
+doğrulanmış yedek alarak geçer.
+[ADR0203](docs/decisions/0203-darkweb-source-retention-family.md).
+
+**0.196.0 — P08 CTI analiz saklama (şema 102):** CTI analiz koşularının eski
+snapshot/report gövdeleri kuruluş politikasıyla yedekli ve kayıpsız arşivlenir;
+hold, aktif vaka kanıtı ve iki firma sınırı korunur, `run.show` ve rapor
+okumaları şeffaf açılır, arşiv yeni yedekle geri yüklenir. Şema 101→102 açık
+`./xti migrate` ile doğrulanmış yedek alarak geçer. Aile seçimi ve sınırlar
+[ADR0202](docs/decisions/0202-cti-analysis-retention-family.md) içindedir.
+
 **0.195.1 — XposedOrNot yeni kullanımı kapatıldı:** Müşteri platformunun
 sağlayıcı hesabı, API anahtarı ve domain doğrulamasına bağımlı olmaması için
 XposedOrNot yeni profil, yapılandırma, domain yenileme ve parola sorgusu

@@ -7,6 +7,7 @@ import sqlite3
 from uuid import uuid4
 
 from xti.adapters.sqlite import SQLiteAssetRepository, StorageError
+from xti.adapters.retention_payloads import archived_value
 from xti.domain.cti_analysis import (
     PREFIX, PROFILE_FIELDS, CtiAnalysisError, canonical, digest, folded, parameters,
     profile_definition, validate_decision, validate_evidence,
@@ -19,10 +20,15 @@ _MAX_RESPONSE = 2 * 1024 * 1024
 
 
 def one(connection, table: str, identifier: str) -> dict:
-    row = connection.execute(f"SELECT * FROM {P + table} WHERE id=?", (identifier,)).fetchone()
+    cursor = connection.execute(
+        f"SELECT * FROM {P + table} WHERE id=?", (identifier,),
+    )
+    row = cursor.fetchone()
     if row is None:
         raise CtiAnalysisError("not_found", "CTI analiz kaydı bu çalışma alanında bulunamadı.")
-    return dict(row)
+    if isinstance(row, sqlite3.Row):
+        return dict(row)
+    return {column[0]: value for column, value in zip(cursor.description, row)}
 
 
 def decoded(row, *fields: str) -> dict:
@@ -63,7 +69,14 @@ def profile_in(connection, identifier: str) -> dict:
 
 
 def run_in(connection, identifier: str) -> dict:
-    result = decoded(one(connection, "runs", identifier), "snapshot", "report")
+    row = one(connection, "runs", identifier)
+    for field in ("snapshot", "report"):
+        row[field + "_json"] = archived_value(
+            connection, run_id=row["id"], field=field,
+            value=row[field + "_json"], checksum=row[field + "_sha256"],
+            family="cti_analysis_runs",
+        )
+    result = decoded(row, "snapshot", "report")
     if result["snapshot"]["profile_id"] != result["profile_id"]:
         raise StorageError("CTI analiz çalışma kapsamı bozuk.")
     return result
@@ -82,14 +95,20 @@ def run_state_in(connection, identifier: str) -> dict:
 
 def run_summary_in(connection, identifier: str) -> dict:
     """Read the integrity-checked report used by bounded company summaries."""
+    columns = ("id", "profile_id", "status", "started_at", "finished_at",
+               "report_json", "report_sha256")
     row = connection.execute(
-        f"SELECT id,profile_id,status,started_at,finished_at,report_json,report_sha256 "
-        f"FROM {P}runs WHERE id=?",
-        (identifier,),
+        f"SELECT {','.join(columns)} FROM {P}runs WHERE id=?", (identifier,),
     ).fetchone()
     if row is None:
         raise CtiAnalysisError("not_found", "CTI analiz çalışması bu çalışma alanında bulunamadı.")
-    return decoded(row, "report")
+    result = dict(zip(columns, row))
+    result["report_json"] = archived_value(
+        connection, run_id=result["id"], field="report",
+        value=result["report_json"], checksum=result["report_sha256"],
+        family="cti_analysis_runs",
+    )
+    return decoded(result, "report")
 
 
 def public_run(record: dict) -> dict:

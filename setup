@@ -28,6 +28,7 @@ fi
 
 if [ "$XTI_SETUP_MODE" = full ]; then
     ./scripts/setup-brand
+    unset XTI_PYTHON
     ./scripts/setup-code
     ./scripts/setup-protection
 fi

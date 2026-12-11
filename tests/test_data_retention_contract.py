@@ -56,7 +56,8 @@ class DataRetentionContractTests(unittest.TestCase):
         self.assertTrue(capability["case_evidence_auto_protected"])
         self.assertEqual(
             capability["managed_families"],
-            ["unified_monitoring_runs", "telemetry_records"],
+            ["unified_monitoring_runs", "telemetry_records", "cti_analysis_runs",
+             "darkweb_source_records"],
         )
 
         wrong = parse_platform_request(self.request(

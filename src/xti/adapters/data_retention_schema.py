@@ -120,28 +120,35 @@ DEFINITIONS = {
 _V97_RAW_DEFINITIONS = DEFINITIONS
 V97_DEFINITIONS = {P + key: list(value) for key, value in DEFINITIONS.items()}
 
-# The family-specific parent is checked transactionally in the repository.
-# Removing the old monitoring-only FK is what makes this a safe polymorphic
-# reference; all other constraints and columns remain byte-for-byte compatible.
-DEFINITIONS = {key: list(value) for key, value in _V97_RAW_DEFINITIONS.items()}
-for _table in ("holds", "archive_items"):
-    DEFINITIONS[_table] = [
-        (
-            name,
+
+def _family_definitions(families: str) -> dict:
+    result = {key: list(value) for key, value in _V97_RAW_DEFINITIONS.items()}
+    for table in ("holds", "archive_items"):
+        result[table] = [
             (
-                "TEXT"
-                if _table == "holds" and name == "record_id"
-                else "TEXT NOT NULL"
-                if _table == "archive_items" and name == "record_id"
-                else "TEXT NOT NULL CHECK(family IN "
-                     "('unified_monitoring_runs','telemetry_records'))"
-                if name == "family"
-                else declaration
-            ),
-        )
-        for name, declaration in DEFINITIONS[_table]
-    ]
-DEFINITIONS = {P + key: value for key, value in DEFINITIONS.items()}
+                name,
+                (
+                    "TEXT"
+                    if table == "holds" and name == "record_id"
+                    else "TEXT NOT NULL"
+                    if table == "archive_items" and name == "record_id"
+                    else f"TEXT NOT NULL CHECK(family IN {families})"
+                    if name == "family"
+                    else declaration
+                ),
+            )
+            for name, declaration in result[table]
+        ]
+    return {P + key: value for key, value in result.items()}
+
+
+V101_FAMILIES = "('unified_monitoring_runs','telemetry_records')"
+V102_FAMILIES = "('unified_monitoring_runs','telemetry_records','cti_analysis_runs')"
+V103_FAMILIES = ("('unified_monitoring_runs','telemetry_records','cti_analysis_runs',"
+                 "'darkweb_source_records')")
+V101_DEFINITIONS = _family_definitions(V101_FAMILIES)
+V102_DEFINITIONS = _family_definitions(V102_FAMILIES)
+DEFINITIONS = _family_definitions(V103_FAMILIES)
 COMPOSITE = {
     P + "policies": ("organization_id", "name_key"),
     P + "policy_events": ("policy_id", "revision"),
@@ -185,6 +192,8 @@ INDEX_DDL = (
     "CREATE INDEX retention_audit_resource_sequence ON retention_audit_events (resource_kind,resource_id,sequence)",
 )
 DDL = _table_ddl(DEFINITIONS, multi_family=True) + INDEX_DDL
+V102_DDL = _table_ddl(V102_DEFINITIONS, multi_family=True) + INDEX_DDL
+V101_DDL = _table_ddl(V101_DEFINITIONS, multi_family=True) + INDEX_DDL
 V97_DDL = _table_ddl(V97_DEFINITIONS) + INDEX_DDL
 
 TABLES = {
@@ -258,13 +267,47 @@ def validate_v98(connection, *, empty: bool = False) -> None:
                 raise SchemaError("Eski şemada P08 saklama kaydı bulunamaz.")
 
 
+def validate_v101(connection, *, empty: bool = False) -> None:
+    """Validate the two-family layout used by core schemas 99 through 101."""
+    from xti.adapters.schema import SchemaError
+    for statement in V101_DDL:
+        name = statement.split()[2]
+        kind = "index" if statement.startswith("CREATE ") and " INDEX " in statement else "table"
+        row = connection.execute(
+            "SELECT sql FROM sqlite_schema WHERE name=? AND type=?", (name, kind),
+        ).fetchone()
+        if row is None or " ".join(row[0].split()) != " ".join(statement.split()):
+            raise SchemaError("P08/P12 saklama kayıt düzeni beklenen biçimde değil.")
+    if empty:
+        for table in TABLES:
+            if connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+                raise SchemaError("Eski şemada P08/P12 saklama kaydı bulunamaz.")
+
+
+def validate_v102(connection, *, empty: bool = False) -> None:
+    """Validate the three-family layout used by core schema 102."""
+    from xti.adapters.schema import SchemaError
+    for statement in V102_DDL:
+        name = statement.split()[2]
+        kind = "index" if statement.startswith("CREATE ") and " INDEX " in statement else "table"
+        row = connection.execute(
+            "SELECT sql FROM sqlite_schema WHERE name=? AND type=?", (name, kind),
+        ).fetchone()
+        if row is None or " ".join(row[0].split()) != " ".join(statement.split()):
+            raise SchemaError("P08/P12/P04 saklama kayıt düzeni beklenen biçimde değil.")
+    if empty:
+        for table in TABLES:
+            if connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+                raise SchemaError("Eski şemada P08/P12/P04 saklama kaydı bulunamaz.")
+
+
 def migrate_v99(connection) -> None:
     """Widen the two family-bound tables while preserving ids and sequences."""
     from xti.adapters.schema import SchemaError
     if not connection.in_transaction:
         raise SchemaError("P08/P12 saklama şema geçişi transaction gerektirir.")
     try:
-        validate(connection)
+        validate_v101(connection)
         return
     except SchemaError:
         validate_v98(connection)
@@ -282,7 +325,7 @@ def migrate_v99(connection) -> None:
         "retention_holds_scope_active", "retention_hold_events_hold_revision",
         "retention_archive_run_sequence",
     }
-    for statement in DDL:
+    for statement in V101_DDL:
         if statement.split()[2] in wanted:
             connection.execute(statement)
     for name in names:
@@ -294,6 +337,84 @@ def migrate_v99(connection) -> None:
         connection.execute(f"DROP TABLE temp.xti_v99_{name}")
     if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
         raise SchemaError("P08/P12 saklama geçişinde kayıt bağlantısı bozuldu.")
+    validate_v101(connection)
+
+
+def migrate_v102(connection) -> None:
+    """Widen the family-bound tables to CTI analysis runs without losing rows."""
+    from xti.adapters.schema import SchemaError
+    if not connection.in_transaction:
+        raise SchemaError("P08 CTI saklama şema geçişi transaction gerektirir.")
+    try:
+        validate_v102(connection)
+        return
+    except SchemaError:
+        validate_v101(connection)
+
+    names = ("retention_holds", "retention_hold_events", "retention_archive_items")
+    for name in names:
+        connection.execute(
+            f"CREATE TEMP TABLE xti_v102_{name} AS SELECT * FROM {name} ORDER BY sequence"
+        )
+    connection.execute("DROP TABLE retention_hold_events")
+    connection.execute("DROP TABLE retention_holds")
+    connection.execute("DROP TABLE retention_archive_items")
+
+    wanted = set(names) | {
+        "retention_holds_scope_active", "retention_hold_events_hold_revision",
+        "retention_archive_run_sequence",
+    }
+    for statement in V102_DDL:
+        if statement.split()[2] in wanted:
+            connection.execute(statement)
+    for name in names:
+        columns = ["sequence"] + [column for column, _declaration in DEFINITIONS[name]]
+        joined = ",".join(columns)
+        connection.execute(
+            f"INSERT INTO {name} ({joined}) SELECT {joined} FROM xti_v102_{name} ORDER BY sequence"
+        )
+        connection.execute(f"DROP TABLE temp.xti_v102_{name}")
+    if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise SchemaError("P08 CTI saklama geçişinde kayıt bağlantısı bozuldu.")
+    validate_v102(connection)
+
+
+def migrate_v103(connection) -> None:
+    """Add dark-web source record bodies without losing retention rows."""
+    from xti.adapters.schema import SchemaError
+    if not connection.in_transaction:
+        raise SchemaError("P08 dark-web saklama şema geçişi transaction gerektirir.")
+    try:
+        validate(connection)
+        return
+    except SchemaError:
+        validate_v102(connection)
+
+    names = ("retention_holds", "retention_hold_events", "retention_archive_items")
+    for name in names:
+        connection.execute(
+            f"CREATE TEMP TABLE xti_v103_{name} AS SELECT * FROM {name} ORDER BY sequence"
+        )
+    connection.execute("DROP TABLE retention_hold_events")
+    connection.execute("DROP TABLE retention_holds")
+    connection.execute("DROP TABLE retention_archive_items")
+
+    wanted = set(names) | {
+        "retention_holds_scope_active", "retention_hold_events_hold_revision",
+        "retention_archive_run_sequence",
+    }
+    for statement in DDL:
+        if statement.split()[2] in wanted:
+            connection.execute(statement)
+    for name in names:
+        columns = ["sequence"] + [column for column, _declaration in DEFINITIONS[name]]
+        joined = ",".join(columns)
+        connection.execute(
+            f"INSERT INTO {name} ({joined}) SELECT {joined} FROM xti_v103_{name} ORDER BY sequence"
+        )
+        connection.execute(f"DROP TABLE temp.xti_v103_{name}")
+    if connection.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise SchemaError("P08 dark-web saklama geçişinde kayıt bağlantısı bozuldu.")
     validate(connection)
 
 
@@ -306,9 +427,19 @@ def create(connection) -> None:
     ).fetchone():
         try:
             validate(connection, empty=True)
+            return
         except SchemaError:
-            validate_v98(connection, empty=True)
-            migrate_v99(connection)
+            pass
+        try:
+            validate_v102(connection, empty=True)
+        except SchemaError:
+            try:
+                validate_v101(connection, empty=True)
+            except SchemaError:
+                validate_v98(connection, empty=True)
+                migrate_v99(connection)
+            migrate_v102(connection)
+        migrate_v103(connection)
         return
     for statement in DDL:
         connection.execute(statement)

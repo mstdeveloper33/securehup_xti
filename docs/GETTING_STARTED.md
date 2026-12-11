@@ -1,6 +1,6 @@
 # XTI hızlı başlangıç
 
-**Sürüm 0.195.1 · çekirdek şema 101.** `./setup` normal çalışma ortamını ve
+**Sürüm 0.197.0 · çekirdek şema 103.** `./setup` normal çalışma ortamını ve
 sabitlenmiş bağımlılıkları kurar; `./xti migrate` eski veriyi değiştirmeden
 önce yedekleyerek güncel şemaya geçirir. P11 Lunar entegrasyonu yeni paket
 veya anahtar istemez. AIL bu kurulumun parçası değildir; yalnız ayrı ve

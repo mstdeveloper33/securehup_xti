@@ -38,6 +38,8 @@ from xti.adapters.unified_monitoring_schema import create as create_unified_moni
 from xti.adapters.data_retention_schema import (
     create as create_data_retention_schema,
     migrate_v99 as migrate_data_retention_v99,
+    migrate_v102 as migrate_data_retention_v102,
+    migrate_v103 as migrate_data_retention_v103,
 )
 from xti.adapters.telemetry_schema import create as create_telemetry_schema
 from xti.adapters.collection_social_schema import migrate_collection_social_schema
@@ -1252,11 +1254,16 @@ class SQLiteAssetRepository:
                 if version < 98:
                     create_telemetry_schema(connection)
                 if version < 99:
-                    migrate_data_retention_v99(connection)
+                    if version >= 97:
+                        migrate_data_retention_v99(connection)
                 if version < 100:
                     migrate_darkweb_p11_schema(connection)
                 if version < 101:
                     create_abuse_contact_schema(connection)
+                if 97 <= version < 102:
+                    migrate_data_retention_v102(connection)
+                if 97 <= version < 103:
+                    migrate_data_retention_v103(connection)
                 connection.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
                 self._validate_schema(connection)
                 self._check_integrity(connection)

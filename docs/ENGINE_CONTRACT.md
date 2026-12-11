@@ -22,9 +22,21 @@ yazmaları platform ya da güvenilen işletici terminalindedir.
 0.192.0 P08 saklama okumalarını P12 `telemetry_records` ailesine genişletir.
 Arşivlenmiş güncel gövde ve değişmez sürüm gövdeleri `telemetry.record.get`
 tarafından doğrulanarak şeffaf açılır; dış referans veya ikinci okuma
-sözleşmesi oluşmaz. `retention.*` katalog/plan/hold/run/audit okumaları iki
+sözleşmesi oluşmaz. `retention.*` katalog/plan/hold/run/audit okumaları dört
 aileyi açıkça ayırır. Bu davranış Cowrie/CAPE çalıştırmaz ve ağ kullanmaz.
 [Saklama yaşam döngüsü](DATA_RETENTION.md).
+
+0.196.0 P08 saklama okumalarını P04 `cti_analysis_runs` ailesine genişletir.
+Arşivlenmiş snapshot/report gövdeleri `cti.run.show` ve firma raporu
+tarafından doğrulanarak şeffaf açılır; aday, review, change ve vaka kopyası
+silinmez. Hold ve aktif vaka kanıtı plan dışında kalır. Bu davranış CTI
+toplama, model veya dış servis çalıştırmaz. [ADR0202](decisions/0202-cti-analysis-retention-family.md).
+
+0.197.0 P08 saklama okumalarını pasif P11 `darkweb_source_records` ailesine
+genişletir. Plan yalnız `active=0` eski kayıtları seçer; `source.record.show`
+arşivlenmiş `body_json` işaretçisini doğrulayarak şeffaf açar. Etkin kayıtlar,
+hold ve kiracı sınırı arşiv dışında kalır. Bu davranış dark-web kaynağı, Tor
+veya AIL çalıştırmaz. [ADR0203](decisions/0203-darkweb-source-retention-family.md).
 
 0.191.0 `telemetry.capabilities`, `telemetry.sources`,
 `telemetry.source.get`, `telemetry.runs`, `telemetry.run.get`,

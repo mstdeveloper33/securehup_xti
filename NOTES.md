@@ -1,7 +1,7 @@
 # XTI — Unutulmaması gereken notlar
 
-Son güncelleme: **26 Kasım 2026**. Başlangıç kaydı: **0.154.0 / şema 74**.
-Güncel çalışma: **0.195.1 / çekirdek 101 / iş kuyruğu 4 / kaynak işi 12**.
+Son güncelleme: **10 Aralık 2026**. Başlangıç kaydı: **0.154.0 / şema 74**.
+Güncel çalışma: **0.197.0 / çekirdek 103 / iş kuyruğu 4 / kaynak işi 12**.
 
 Konuşmalarda geçen kullanım koşulları, maliyetler, bekleyen doğrulamalar ve
 korunacak kararlar burada tutulur. İlk kayıtlar mevcut repo belgelerinden
@@ -124,7 +124,8 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
 ### N-057 — Anahtarsız temel kurulum ve ekip teslim kabulü
 
 - **Durum:** Yerel teknik akış, hızlı/tam repo kapıları ve gerçek Tavily
-  kabulü geçti; temiz Linux ve paylaşılan geçici anahtarın rotasyonu bekliyor.
+  kabulü geçti; temiz Linux 9 Aralık 2026'da yerel VM'de geçti. Paylaşılan
+  geçici anahtarın rotasyonu ve push sonrası gerçek Linux CI kabulü bekliyor.
   `./handoff` tam
   profilde sabit araçları, bağımlılıkları, geçici
   kurulum–yazma–yedek–geri dönüş zincirini ve seçilen veri alanını salt-okunur
@@ -145,6 +146,22 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
   süreç sonrası kalıcı tekrar okumayla tamamlandı. Anahtar sohbet içinde
   paylaşıldığı için üretim öncesi yenilenmesi hâlâ zorunludur. Değer hiçbir
   nota veya repo dosyasına alınmadı. **Tarih:** 25 Kasım 2026.
+- **Linux kabul kanıtı (9 Aralık 2026):** Temiz Ubuntu 24.04 aarch64 VM'de
+  (Python 3.12.3) `cb8fa88` klonu üzerinde çekirdek kurulum ve marka kabul
+  betikleri `PASS` verdi; tam `./setup`, theHarvester ve `./handoff --profile
+  full` başarılı oldu. Tam Linux kapısı **3.728 test / 2.952,751 saniye / OK**
+  ile hatasız geçti; macOS'ta atlanan dört Linux işletim testi bu turda
+  çalıştı. Marka ve theHarvester yükseltme kabulü gerçek şema64→101 geçişini,
+  yedekten boş alana geri dönüşü ve killed-installer recovery'yi `PASS` ile
+  doğruladı. `./setup` artık `setup-brand` sonrası `XTI_PYTHON` değerini
+  bırakır; `setup-code` ve `setup-protection` yönetilen `.venv` ile çalışır ve
+  `tests/test_setup.py` bu davranışı korur. Bu sonuç yerel VM kabulüdür; push
+  sonrası CI ve Tavily anahtar rotasyonu açıktır.
+- **0.196.0 Linux yenileme (9 Aralık 2026):** 0.196.0 çalışma ağacından
+  türetilen geçici kabul commit'i `c04baac` ile temiz Ubuntu 24.04 VM'de
+  çekirdek/marka kabul, tam Linux kapısı **3.733 test / 3.133,463 sn / OK**
+  ve şema64→102 marka/theHarvester yükseltme/kurtarma kabulü `PASS` verdi.
+  Ana repo commit/push edilmedi; Tavily rotasyonu ve push sonrası CI açık.
 - **Korunacak karar:** Normal kurulum bir Tavily, Bright Data,
   GitHub/GitLab veya kanal hesabına bağlı olmayacak. Eksik isteğe
   bağlı gereksinim kurulumu ya da anahtarsız özellikleri bozmayacak; yalnız
@@ -412,14 +429,38 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
 
 ### N-051 — P08 retention, audit ve mevzuat sınırı
 
-- **Durum:** H05'in P07 izleme ve P12 telemetri gövdeleri için iki güvenli
-  ailesi; H07'nin retention mutasyon audit'i; I03'ün teknik amaç/dayanak/hold
-  desteği ve J01 kayıpsız provenance zinciri uygulandı.
-  **Tarih:** 23 Kasım 2026.
-- Yönetilen aileler `unified_monitoring_runs` ve `telemetry_records`tır.
-  Bütün tablolar için otomatik süre/silme yoktur. `journals.*` kendi mevcut
-  arşiv sözleşmesinde kalır; yeni aile ayrı vaka/provenance/restore/kapasite
-  kabulü ister.
+- **Durum:** H05'in P07 izleme, P12 telemetri, P04 CTI analiz ve pasif P11
+  dark-web kaynak gövdeleri için dört güvenli ailesi; H07'nin retention
+  mutasyon audit'i; I03'ün teknik amaç/dayanak/hold desteği ve J01 kayıpsız
+  provenance zinciri uygulandı.
+  **Tarih:** 23 Kasım 2026; CTI ailesi 9 Aralık, dark-web kaynak ailesi
+  10 Aralık 2026.
+- Yönetilen aileler `unified_monitoring_runs`, `telemetry_records`,
+  `cti_analysis_runs` ve `darkweb_source_records`tır. Bütün tablolar için
+  otomatik süre/silme yoktur. `journals.*` kendi mevcut arşiv sözleşmesinde
+  kalır; yeni aile ayrı vaka/provenance/restore/kapasite kabulü ister.
+- **CTI ailesi (9 Aralık 2026):** `cti_analysis_runs` sahipliği
+  `cti_analysis_profiles.organization_id` üzerinden kurulur; tamamlanmış
+  snapshot/report gövdeleri yedekli kayıpsız arşivlenir, `run.show` ve rapor
+  okumaları şeffaf açılır. Hold, aktif `cti_analysis` vaka kanıtı ve kiracı
+  sınırı plan dışında kalır. Paylaşımlı `content_evidence` sahiplik belirsizliği
+  nedeniyle seçilmedi. Şema 101→102 mevcut retention satırlarını koruyan açık
+  migration ile geçti. Hedefli kabul ve iki kiracılı 150+30 kayıt, 50'lik
+  partili kapasite testi geçti; 16 MiB paket sınırı aynıdır. Tam macOS kapısı
+  3.733 testi 3.255,329 saniyede `OK` (4 Linux atlaması) ile geçti. Temiz
+  Linux 0.196.0 kapısı aynı 3.733 testi 3.133,463 saniyede `OK` ve şema64→102
+  yükseltme/kurtarma kabulünü `PASS` ile tamamladı. Ayrıntı
+  [ADR0202](docs/decisions/0202-cti-analysis-retention-family.md).
+- **Dark-web kaynak ailesi (10 Aralık 2026):** `darkweb_source_records`
+  doğrudan `organization_id` taşır. Plan yalnız `active=0` eski kayıtları
+  seçer; etkin kayıtlar, hold ve kiracı sınırı korunur. `body_json` tek gövde
+  olarak yedekli kayıpsız arşivlenir; `source.record.show` şeffaf açar.
+  Şema 102→103 mevcut satırları koruyan açık migration ile geçti. Hedefli 4
+  test ve iki kiracılı 150+30 kayıt, 50'lik partili kapasite testi geçti.
+  Tam macOS kapısı 3.737 testi 4.128,835 saniyede `OK` (4 Linux atlaması) ve
+  temiz Linux kapısı 3.737 testi 3.432,911 saniyede `OK` ile tamamlandı;
+  şema64→103 yükseltme/kurtarma `PASS` verdi. Ayrıntı
+  [ADR0203](docs/decisions/0203-darkweb-source-retention-family.md).
 - Aktif vaka kanıtı ve açık legal/case/investigation/contractual hold plan
   dışında kalır. Bu teknik `legal` etiketi hukuk prosedürünün yeterli olduğu
   veya GDPR/KVKK/CCPA uygunluğu anlamına gelmez.
@@ -435,8 +476,9 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
   - Scheduler ve çalışma takvimi: tüketici platform/işletim.
   - Haricî soğuk depo, bölgesel saklama ve veri yerleşimi: platform/işletim
     ve hukuk kararı.
-  - P07/P12 dışındaki veri aileleri: her aile için ayrı silme, hold,
-    provenance, restore, migration ve kapasite kabulüyle yeni motor paketi.
+  - P07/P12/P04 CTI/P11 dark-web dışındaki veri aileleri: her aile için ayrı
+    silme, hold, provenance, restore, migration ve kapasite kabulüyle yeni
+    motor paketi.
   - Mantıksal silme ve fiziksel alan geri kazanımı (`VACUUM`): yedekleme,
     kesinti bütçesi ve işletim politikası belirlenmeden açılmayacak.
   - GDPR/KVKK/CCPA uygunluk kararı: hukuk ve veri yönetişimi incelemesi;

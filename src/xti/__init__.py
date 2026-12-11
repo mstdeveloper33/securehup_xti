@@ -1,4 +1,4 @@
 """XTI: a local foundation for external threat intelligence."""
 
-__version__ = "0.195.1"
+__version__ = "0.197.0"
 
