@@ -161,7 +161,8 @@ o belgelerdeki önemli koşul ve takip maddelerinin ortak hatırlatma yeridir.
   türetilen geçici kabul commit'i `c04baac` ile temiz Ubuntu 24.04 VM'de
   çekirdek/marka kabul, tam Linux kapısı **3.733 test / 3.133,463 sn / OK**
   ve şema64→102 marka/theHarvester yükseltme/kurtarma kabulü `PASS` verdi.
-  Ana repo commit/push edilmedi; Tavily rotasyonu ve push sonrası CI açık.
+  Kabul sırasında ana repo commit/push edilmedi; Tavily rotasyonu ve push
+  sonrası CI açık.
 - **Korunacak karar:** Normal kurulum bir Tavily, Bright Data,
   GitHub/GitLab veya kanal hesabına bağlı olmayacak. Eksik isteğe
   bağlı gereksinim kurulumu ya da anahtarsız özellikleri bozmayacak; yalnız

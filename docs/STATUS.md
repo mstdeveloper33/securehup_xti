@@ -15,8 +15,8 @@ geçti. Hedefli 4 dark-web retention testi ve iki kiracılı 150+30 kayıt,
 4.128,835 saniye / OK** (4 Linux atlaması) ile hatasız tamamlandı. Temiz
 Ubuntu 24.04 VM'de çekirdek/marka kabul, tam Linux kapısı **3.737 test /
 3.432,911 saniye / OK** ve şema64→103 marka/theHarvester yükseltme/kurtarma
-kabulü `PASS` verdi (geçici kabul commit'i `4d59ba2`; ana repo commit/push
-edilmedi). Ayrıntı
+kabulü `PASS` verdi (geçici kabul commit'i `4d59ba2`; kabul sırasında ana
+repo commit/push edilmedi). Ayrıntı
 [ADR0203](decisions/0203-darkweb-source-retention-family.md).
 
 **9 Aralık 2026 — 0.196.0, P08 CTI analiz saklama (şema 102):**
@@ -33,7 +33,8 @@ kapasite testi ve hedefli kabul testleri geçti; tam macOS kapısı **3.733 test
 0.196.0 çalışma ağacından türetilen geçici kabul commit'i ile temiz Ubuntu
 24.04 VM'de çekirdek/marka kabul, tam Linux kapısı **3.733 test / 3.133,463
 saniye / OK** ve şema64→102 marka/theHarvester yükseltme/kurtarma kabulü
-`PASS` verdi. Ana repo commit/push edilmedi. Dış hesap gerekmez.
+`PASS` verdi. Kabul sırasında ana repo commit/push edilmedi. Dış hesap
+gerekmez.
 [Kullanım](DATA_RETENTION.md), [teslim](roadmap/P08_DELIVERY.md),
 [karar](decisions/0202-cti-analysis-retention-family.md).
 
